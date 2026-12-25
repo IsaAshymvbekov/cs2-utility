@@ -20,7 +20,7 @@ An unofficial companion app for learning, saving and practising Counter-Strike 2
 Needs Node 22.13 or later, pnpm, and a Supabase project.
 
 1. In the Supabase SQL editor, run the file in `supabase/migrations/`, then `seed.sql`. For a development project, also run `demo.sql`.
-2. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in the project address and its public (anon) key.
+2. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in the project address and its publishable key (`sb_publishable_...`).
 3. Start it:
 
 ```sh
