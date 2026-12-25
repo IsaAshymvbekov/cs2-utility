@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "mobile": "pnpm --filter mobile start",
+    "preview": "pnpm --filter mobile preview",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test"

@@ -30,6 +30,8 @@ pnpm mobile
 
 Press `i` for the iOS simulator, `a` for Android or `w` for a browser.
 
+In GitHub Codespaces, dependencies install by themselves. Create `apps/mobile/.env`, then run `npx pnpm@10 preview` to build the app and open it in a browser tab.
+
 ## Checks
 
 ```sh

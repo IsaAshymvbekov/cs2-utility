@@ -1,0 +1,9 @@
+{
+  "name": "CS2 Utility",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npx -y pnpm@10 install",
+  "forwardPorts": [8081],
+  "portsAttributes": {
+    "8081": { "label": "App preview", "onAutoForward": "openBrowser" }
+  }
+}
