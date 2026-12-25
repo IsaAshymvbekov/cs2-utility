@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 import { throwAction } from './throw';
 
-export const localizedText = z.object({ en: z.string().min(1) }).catchall(z.string());
+export const localizedText = z
+  .object({ en: z.string().optional(), ru: z.string().optional() })
+  .refine((t) => Boolean(t.en?.trim() || t.ru?.trim()));
 
 export const side = z.enum(['t', 'ct']);
 export const bombsite = z.enum(['a', 'b']);
