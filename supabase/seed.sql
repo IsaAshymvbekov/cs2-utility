@@ -21,7 +21,7 @@ select id, '{"en": "Lower", "ru": "Нижний"}'::jsonb, 1 from maps where slu
 
 insert into grenades (slug, name, sort_order) values
   ('smoke',   '{"en": "Smoke", "ru": "Смок"}', 10),
-  ('molotov', '{"en": "Molotov / Incendiary", "ru": "Молотов / Зажигательная"}', 20),
+  ('molotov', '{"en": "Molotov / Incendiary", "ru": "Молотов / Зажигалка"}', 20),
   ('flash',   '{"en": "Flashbang", "ru": "Флешка"}', 30),
   ('he',      '{"en": "HE Grenade", "ru": "Осколочная"}', 40);
 
