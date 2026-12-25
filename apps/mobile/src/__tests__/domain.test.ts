@@ -67,3 +67,12 @@ test('Russian and English have the same keys and placeholders', () => {
   const holes = (s = '') => (s.match(/{{\w+}}/g) ?? []).sort();
   for (const key of Object.keys(a)) expect([key, holes(b[key])]).toEqual([key, holes(a[key])]);
 });
+
+test('every fixed text key used in the code exists', () => {
+  const { readdirSync, readFileSync } = jest.requireActual<typeof import('fs')>('fs');
+  const lookUp = (key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], en);
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+  const keys = files.flatMap((f) => [...readFileSync(`src/${f}`, 'utf8').matchAll(/\bt\('([^']+)'/g)].map((m) => m[1] ?? ''));
+  expect(keys.length).toBeGreaterThan(50);
+  expect(keys.filter((key) => typeof lookUp(key) !== 'string')).toEqual([]);
+});

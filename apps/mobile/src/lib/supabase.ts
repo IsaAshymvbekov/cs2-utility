@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
+import { authStorage } from './auth-storage';
+
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 // Demo drawings ship with the web preview instead of the storage bucket.
@@ -12,9 +14,10 @@ export class NotConfiguredError extends Error {
   }
 }
 
-// Sessions arrive with sign-in in Phase 3; until then every request is anonymous.
 const client =
-  url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
+  url && key ? createClient(url, key, { auth: { storage: authStorage, detectSessionInUrl: false } }) : null;
+
+export const isConfigured = client !== null;
 
 export function db() {
   if (!client) throw new NotConfiguredError();
