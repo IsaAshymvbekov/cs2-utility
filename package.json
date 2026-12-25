@@ -1,0 +1,11 @@
+{
+  "name": "cs2-utility",
+  "private": true,
+  "scripts": {
+    "mobile": "pnpm --filter mobile start",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
