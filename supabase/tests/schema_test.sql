@@ -12,6 +12,7 @@ create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated, service_role;
 \ir ../migrations/20261225120000_initial_schema.sql
+\ir ../migrations/20261225200000_lineup_details.sql
 \ir ../seed.sql
 
 create schema t; grant usage on schema t to public;
@@ -39,20 +40,21 @@ update user_access set role = 'moderator' where user_id = '10000000-0000-0000-00
 update user_access set role = 'admin'     where user_id = '20000000-0000-0000-0000-00000000000d';
 select t.ok((select count(*) = 4 from users), 'signup creates a profile');
 
-insert into map_areas (id, map_id, slug, name)
+insert into map_callouts (id, map_id, slug, name)
 select '00000000-0000-0000-0001-000000000001'::uuid, id, 'test-start', '{"en":"Test start","ru":"Тест старт"}'::jsonb from maps where slug='mirage'
 union all select '00000000-0000-0000-0001-000000000002'::uuid, id, 'test-target', '{"en":"Test target"}'::jsonb from maps where slug='mirage'
 union all select '00000000-0000-0000-0001-000000000003'::uuid, id, 'other', '{"en":"Other map area"}'::jsonb from maps where slug='nuke';
 
 create function t.new_lineup(p_id uuid, p_author uuid, p_target uuid default '00000000-0000-0000-0001-000000000002')
 returns void language sql as $$
-  insert into public.lineups (id, map_id, grenade_id, throw_technique_id, side, difficulty, name, aim_description,
-    start_area_id, target_area_id, start_level_id, target_level_id, start_x, start_y, target_x, target_y, author_id,
+  insert into public.lineups (id, map_id, grenade_id, side, difficulty, name,
+    start_callout_id, landing_callout_id, target_callout_id, start_level_id, landing_level_id, target_level_id,
+    start_x, start_y, landing_x, landing_y, target_x, target_y, author_id,
     status, verification, favorite_count)
-  select p_id, m.id, g.id, tt.id, 't', 'easy', '{"en":"Placeholder smoke","ru":"Тестовый смок"}', '{"en":"Placeholder"}',
-    '00000000-0000-0000-0001-000000000001', p_target, lv.id, lv.id, .1, .1, .2, .2, p_author, 'draft', 'unverified', 999
-  from public.maps m join public.map_levels lv on lv.map_id = m.id, public.grenades g, public.throw_techniques tt
-  where m.slug='mirage' and g.slug='smoke' and tt.slug='jump-throw' $$;
+  select p_id, m.id, g.id, 't', 'easy', '{"en":"Placeholder smoke","ru":"Тестовый смок"}',
+    '00000000-0000-0000-0001-000000000001', p_target, p_target, lv.id, lv.id, lv.id, .1, .1, .2, .2, .2, .2, p_author, 'draft', 'pending', 999
+  from public.maps m join public.map_levels lv on lv.map_id = m.id, public.grenades g
+  where m.slug='mirage' and g.slug='smoke' $$;
 \set L1 '''00000000-0000-0000-0002-000000000001'''
 \set ann '''00000000-0000-0000-0000-00000000000a'''
 \set bob '''00000000-0000-0000-0000-00000000000b'''
@@ -69,6 +71,23 @@ select t.fails($$update lineups set status='published'$$, '42501', 'author canno
 select t.fails($$update lineups set verification='verified', verified_at=now(), verified_game_build='x'$$, '42501', 'author cannot verify');
 select t.affects($$update user_access set role='admin'$$, 0, 'user cannot promote themselves');
 select t.affects($$update lineups set difficulty='hard'$$, 1, 'author can edit own draft');
+insert into lineup_steps (id, lineup_id, position, stage, instruction) values
+  ('00000000-0000-0000-0003-000000000001', :L1, 1, 'start_position', '{"en":"Placeholder"}');
+insert into lineup_screenshots (lineup_id, step_id, storage_path, description, verification) values
+  (:L1, '00000000-0000-0000-0003-000000000001', 'x.webp', '{"en":"Placeholder"}', 'verified');
+select t.ok((select verification = 'pending' from lineup_screenshots), 'author cannot label a screenshot verified');
+insert into lineup_throw_mechanics (id, lineup_id, throw_technique_id, requires_jump)
+  select '00000000-0000-0000-0004-000000000001', :L1, id, true from throw_techniques where slug = 'jump-throw';
+insert into lineup_actions (lineup_id, mechanics_id, beat, input, action) values
+  (:L1, '00000000-0000-0000-0004-000000000001', 1, 'primary_attack', 'hold'),
+  (:L1, '00000000-0000-0000-0004-000000000001', 2, 'primary_attack', 'release');
+select t.fails($$insert into lineup_throw_mechanics (lineup_id, position, throw_technique_id, movement) select '00000000-0000-0000-0002-000000000001', 2, id, 'run' from throw_techniques limit 1$$, '23514', 'movement needs a direction');
+select t.fails($$insert into lineup_coverage_areas (lineup_id, map_id, callout_id) select '00000000-0000-0000-0002-000000000001', map_id, '00000000-0000-0000-0001-000000000003' from lineups$$, '23503', 'coverage must be on the same map');
+select t.fails($$insert into video_sources (platform, creator_name, permission) values ('youtube', 'Someone', 'embed')$$, '42501', 'contributor cannot grant embed permission');
+insert into video_sources (id, platform, creator_name) values ('00000000-0000-0000-0005-000000000001', 'youtube', 'Someone');
+insert into lineup_videos (lineup_id, source_id, title, original_url) values (:L1, '00000000-0000-0000-0005-000000000001', 'T', 'https://example.com/v');
+select t.fails($$insert into lineup_videos (lineup_id, source_id, title, storage_path) values ('00000000-0000-0000-0002-000000000001', '00000000-0000-0000-0005-000000000001', 'T', 'v.mp4')$$, '23514', 'a video file cannot be stored without hosting permission');
+select t.fails($$select permission_note from video_sources$$, '42501', 'permission notes are internal');
 select submit_lineup(:L1);
 select t.affects($$update lineups set difficulty='easy'$$, 0, 'draft is locked during review');
 select t.fails($$update user_submissions set status='approved'$$, '42501', 'submitter cannot approve directly');
@@ -81,13 +100,24 @@ select t.fails($$insert into favorites values (auth.uid(), '00000000-0000-0000-0
 select t.affects($$update maps set name='x'$$, 0, 'user cannot edit maps');
 -- ----- moderator -----
 select set_config('request.jwt.claim.sub', :mod, false);
-select t.fails($$select review_submission((select id from user_submissions), 'approved')$$, '23514', 'cannot publish a lineup with no steps');
-insert into lineup_steps (lineup_id, position, instruction) values (:L1, 1, '{"en":"Placeholder step"}');
+select t.fails($$select review_submission((select id from user_submissions), 'approved')$$, '23514', 'cannot publish without all four stages');
+insert into lineup_steps (lineup_id, position, stage, instruction) values
+  (:L1, 2, 'crosshair', '{"en":"Placeholder"}'), (:L1, 3, 'throw', '{"en":"Placeholder"}'), (:L1, 4, 'result', '{"en":"Placeholder"}');
+select t.fails($$select review_submission((select id from user_submissions), 'approved')$$, '23514', 'jump flag must match the key actions');
+insert into lineup_actions (lineup_id, mechanics_id, beat, input, action) values (:L1, '00000000-0000-0000-0004-000000000001', 2, 'jump', 'press');
 select review_submission((select id from user_submissions), 'approved');
-select t.ok((select status='published' and verification='unverified' from lineups), 'approval publishes as unverified');
-select t.fails($$update lineups set verification='verified'$$, '23514', 'verified needs a date and game build');
-select verify_lineup(:L1, 'test-build');
+select t.ok((select status='published' and verification='pending' from lineups), 'approval publishes as pending');
+select t.fails($$update lineups set verification='verified'$$, '42501', 'verification cannot bypass its history');
+select t.fails($$select set_verification('00000000-0000-0000-0002-000000000001', 'verified')$$, '23514', 'verified needs a game version');
+select set_verification(:L1, 'verified', 'test-build', 'ok');
 select t.ok((select verification='verified' and verified_by = auth.uid() from lineups), 'moderator can verify');
+select set_verification(:L1, 'needs_retesting', null, 'patch');
+select t.ok((select verification='needs_retesting' and verified_game_build='test-build' from lineups), 'retesting keeps the last tested version');
+select set_verification(:L1, 'rejected');
+select t.ok((select status='archived' from lineups), 'rejecting removes a lineup from public view');
+select set_verification(:L1, 'verified', 'test-build-2');
+update lineups set status='published';
+select t.ok((select count(*)=4 from lineup_verification_history), 'every verification change is recorded');
 select t.affects($$update maps set name='x'$$, 0, 'moderator cannot edit maps');
 -- ----- anonymous reads -----
 reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
@@ -96,7 +126,7 @@ select t.ok((select count(*) = 1 from search_lineups('старт СМОК')), 'g
 select t.ok((select count(*) = 0 from search_lineups('100%')), 'wildcards in a query are escaped');
 select t.ok((select count(*) = 0 from search_lineups(p_side => 'ct')), 'side filter works');
 select t.ok((select lineup_count = 1 from map_summaries where slug='mirage'), 'map list counts lineups');
-select t.ok((select count(*) = 1 from lineup_steps), 'guest can read steps');
+select t.ok((select count(*) = 4 from lineup_steps) and (select count(*) = 3 from lineup_actions), 'guest can read steps and actions');
 select t.fails($$select * from user_access$$, '42501', 'guest cannot read roles');
 select t.fails($$insert into comments (lineup_id, author_id, body) values ('00000000-0000-0000-0002-000000000001','00000000-0000-0000-0000-00000000000a','hi')$$, '42501', 'guest cannot comment');
 reset role; set role authenticated;
@@ -117,8 +147,10 @@ select t.ok((select count(*)=0 from comments), 'blocked users'' comments disappe
 select t.affects($$update lineups set difficulty='easy'$$, 0, 'author cannot edit after publication');
 -- ----- admin, bans, renames, account deletion -----
 select set_config('request.jwt.claim.sub', :adm, false);
-select t.affects($$update map_areas set name='{"en":"Renamed spot"}' where slug='test-start'$$, 1, 'admin can edit callouts');
+select t.affects($$update map_callouts set name='{"en":"Renamed spot"}' where slug='test-start'$$, 1, 'admin can edit callouts');
 select t.ok((select count(*)=1 from search_lineups('renamed')), 'renaming a callout updates search');
+update map_callouts set alt_names = '{Прозвище}' where slug='test-target';
+select t.ok((select count(*)=1 from search_lineups('прозвище')), 'alternative callout names are searchable');
 select t.affects($$update user_access set banned_until = now() + interval '1 day' where user_id = '00000000-0000-0000-0000-00000000000b'$$, 1, 'admin can ban');
 select set_config('request.jwt.claim.sub', :bob, false);
 select t.fails($$insert into comments (lineup_id, author_id, body) values ('00000000-0000-0000-0002-000000000001', auth.uid(), 'x')$$, '42501', 'banned user cannot comment');
