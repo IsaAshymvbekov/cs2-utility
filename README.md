@@ -30,6 +30,8 @@ pnpm mobile
 
 Press `i` for the iOS simulator, `a` for Android or `w` for a browser.
 
+A web preview of `main` is published at https://isaashymvbekov.github.io/cs2-utility/ after every push.
+
 In GitHub Codespaces, dependencies install by themselves. Create `apps/mobile/.env`, then run `npx pnpm@10 preview` to build the app and open it in a browser tab.
 
 ## Checks

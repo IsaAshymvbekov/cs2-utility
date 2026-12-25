@@ -1,0 +1,45 @@
+name: Web preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter mobile build:web
+        env:
+          BASE_URL: /cs2-utility
+          # Public by design: these ship inside every copy of the app. Row Level Security protects the data.
+          EXPO_PUBLIC_SUPABASE_URL: https://bzzljkqbxixfykwrepik.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_5Uiry_afiOqLOYn1BpBfGQ_6uyVK1io
+      # Keeps the preview out of search engines, and lets links to inner pages open the app.
+      - run: |
+          sed -i 's#<head>#<head><meta name="robots" content="noindex">#' index.html
+          cp index.html 404.html
+        working-directory: apps/mobile/dist
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/mobile/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -5,6 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
+    "build:web": "expo export --platform web",
     "preview": "expo export --platform web && expo serve --port 8081",
     "typecheck": "tsc --noEmit",
     "lint": "eslint app src --max-warnings 0",
