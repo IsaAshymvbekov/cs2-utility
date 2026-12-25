@@ -209,4 +209,7 @@ select set_config('request.jwt.claim.sub', '', false);
 \ir ../content/mirage-drafts.sql
 \ir ../content/mirage-drafts.sql
 select t.ok((select count(*) = 10 and bool_and(status = 'draft') from lineups where id::text like '00000000-0000-4000-b000%'), 'Mirage drafts load twice and stay private');
+\ir ../content/mirage-map.sql
+\ir ../content/mirage-map.sql
+select t.ok((select count(*) = 19 from map_coordinates), 'the Mirage plan loads twice without duplicates');
 \echo ALL TESTS PASSED

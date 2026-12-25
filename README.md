@@ -2,7 +2,7 @@
 
 An unofficial companion app for learning, saving and practising Counter-Strike 2 grenade lineups on iOS and Android. Not affiliated with or endorsed by Valve.
 
-**Status:** Phase 2. The five tabs, map lists, lineup details, key sequences and practice mode work against a database. Staff can sign in and create, publish and verify lineups in the built-in editor. Public accounts, community submissions, the interactive radar and offline downloads are not built yet.
+**Status:** Phase 2. The five tabs, map lists, lineup details, key sequences and practice mode work against a database. Staff can sign in and create, publish and verify lineups in the built-in editor. Mirage has an interactive plan for choosing a lineup by where it lands. Public accounts, community submissions, plans of the other maps and offline downloads are not built yet.
 
 ## Contents
 
@@ -13,7 +13,7 @@ An unofficial companion app for learning, saving and practising Counter-Strike 2
 | `supabase/migrations/` | Database schema, access rules and API functions |
 | `supabase/seed.sql` | Maps, grenade types and throw techniques. No lineups. |
 | `supabase/demo.sql` | Placeholder lineups for development only |
-| `supabase/content/` | Real content to fill in, such as the Mirage drafts |
+| `supabase/content/` | Mirage drafts and the Mirage plan (safe to run again) |
 | `supabase/updates/` | One-file updates for a development database that already has data |
 | `supabase/tests/` | Access and integrity checks |
 
