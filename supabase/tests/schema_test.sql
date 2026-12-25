@@ -21,6 +21,7 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
 \ir ../migrations/20261225220000_editor.sql
+\ir ../migrations/20261226100000_map_points.sql
 \ir ../seed.sql
 
 create schema t; grant usage on schema t to public;
@@ -175,6 +176,11 @@ select t.ok((select count(*) = 3 from lineup_steps where lineup_id = '00000000-0
   and (select count(*) = 3 from lineup_actions where lineup_id = '00000000-0000-0000-0002-000000000009')
   and (select requires_jump from lineup_throw_mechanics where lineup_id = '00000000-0000-0000-0002-000000000009')
   and (select name ->> 'ru' = 'Renamed' and status = 'draft' and verification = 'pending' from lineups where id = '00000000-0000-0000-0002-000000000009'), 'editor saves and overwrites a draft in one language');
+select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 3) || jsonb_build_object('points', jsonb_build_object(
+  'level_id', (select lv.id from map_levels lv join maps m on m.id = lv.map_id where m.slug = 'mirage'), 'start', '{"x":0.9,"y":0.4}'::jsonb, 'landing', null)));
+select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 3));
+select t.ok((select round(start_x::numeric, 2) = 0.9 and start_level_id is not null and landing_x is null from lineups where id = '00000000-0000-0000-0002-000000000009'), 'exact points are saved and survive an older client');
+select t.fails($$select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 3) || '{"points":{"level_id":null,"start":{"x":7,"y":0},"landing":null}}')$$, '23514', 'a point must be on the plan');
 select t.fails($$update lineups set status = 'published' where id = '00000000-0000-0000-0002-000000000009'$$, '23514', 'an unfinished draft cannot be published');
 select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 4));
 select t.affects($$update lineups set status = 'published' where id = '00000000-0000-0000-0002-000000000009'$$, 1, 'a finished draft can be published without radar markers');

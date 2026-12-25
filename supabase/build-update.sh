@@ -21,3 +21,4 @@ build() {
 
 build 2026-12-25-lineup-details.sql "to_regclass('public.map_callouts')" migrations/20261225200000_lineup_details.sql demo.sql
 build 2026-12-25-editor.sql "to_regprocedure('public.save_lineup(jsonb)')" migrations/20261225220000_editor.sql content/mirage-drafts.sql
+build 2026-12-26-map-points.sql "to_regprocedure('public.save_lineup_content(jsonb)')" migrations/20261226100000_map_points.sql
