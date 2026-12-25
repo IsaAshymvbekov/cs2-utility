@@ -487,15 +487,8 @@ from maps m, (values
   ('demo-rotate',  '{"en": "Demo passage", "ru": "Демо-проход"}', '{}', null)) as a (slug, name, alt, description)
 where m.slug in ('mirage', 'inferno', 'dust2');
 
-create temporary table demo_rows as
-select gen_random_uuid() as id, n, m.id as map_id, g.id as grenade_id, g.name as grenade_name,
-       (array['left-click', 'w-jump-throw', 'crouch-throw'])[1 + (n / 3) % 3] as technique
-from generate_series(0, 36) n
-join maps m on m.slug = case when n = 0 then 'mirage' else (array['mirage', 'inferno', 'dust2'])[1 + n % 3] end
-join grenades g on g.slug = (array['smoke', 'molotov', 'flash', 'he'])[1 + n % 4];
--- Row 0 is the complete example with pictures, coverage and a second throw.
-update demo_rows set technique = 'w-jump-throw' where n = 0;
-
+-- Ids end in the row number, which the statements below read back. Row 0 is the complete
+-- example with pictures, coverage and a second throw.
 insert into lineups (id, map_id, grenade_id, side, bombsite, difficulty, name, description, tip,
   start_callout_id, landing_callout_id, target_callout_id, start_level_id, landing_level_id, target_level_id,
   start_x, start_y, landing_x, landing_y, target_x, target_y, verification, created_at)
@@ -509,7 +502,13 @@ select d.id, d.map_id, d.grenade_id,
   case when n = 0 then '{"en": "Demo tip: a real lineup explains the most common mistake here.", "ru": "Демо-совет: в настоящей раскидке здесь описана самая частая ошибка."}'::jsonb end,
   s.id, l.id, e.id, lv.id, lv.id, lv.id,
   0.2 + (n % 7) * 0.08, 0.3 + (n % 5) * 0.09, 0.52, 0.48, 0.5, 0.5, 'demo', now() - n * interval '1 hour'
-from demo_rows d
+from (
+  select ('00000000-0000-4000-a000-' || lpad(n::text, 12, '0'))::uuid as id, n,
+         m.id as map_id, g.id as grenade_id, g.name as grenade_name
+  from generate_series(0, 36) n
+  join maps m on m.slug = case when n = 0 then 'mirage' else (array['mirage', 'inferno', 'dust2'])[1 + n % 3] end
+  join grenades g on g.slug = (array['smoke', 'molotov', 'flash', 'he'])[1 + n % 4]
+) d
 join map_callouts s on s.map_id = d.map_id and s.slug = 'demo-start-' || (1 + n % 2)
 join map_callouts l on l.map_id = d.map_id and l.slug = 'demo-landing'
 join map_callouts e on e.map_id = d.map_id and e.slug = 'demo-target'
@@ -517,14 +516,14 @@ join map_levels lv on lv.map_id = d.map_id;
 
 insert into lineup_coverage_areas (lineup_id, map_id, callout_id, role)
 select d.id, d.map_id, c.id, r.role::coverage_role
-from demo_rows d
+from (select id, map_id, right(id::text, 12)::int as n from lineups where verification = 'demo') d
 join (values ('demo-target', 'primary', false), ('demo-side', 'secondary', true), ('demo-rotate', 'blocks', true)) r (slug, role, example_only)
   on not r.example_only or d.n = 0
 join map_callouts c on c.map_id = d.map_id and c.slug = r.slug;
 
 insert into lineup_steps (lineup_id, position, stage, instruction)
 select d.id, s.position, s.stage::step_stage, s.instruction
-from demo_rows d, (values
+from (select id, map_id, right(id::text, 12)::int as n from lineups where verification = 'demo') d, (values
   (1, 'start_position', '{"en": "Stand in the marked spot and press against the crates.", "ru": "Встаньте в отмеченную точку и прижмитесь к ящикам."}'::jsonb),
   (2, 'crosshair',      '{"en": "Aim at the circled corner of the window.", "ru": "Наведите прицел на обведённый угол окна."}'),
   (3, 'throw',          '{"en": "Follow the key sequence without moving the crosshair.", "ru": "Повторите последовательность клавиш, не сдвигая прицел."}'),
@@ -533,7 +532,7 @@ from demo_rows d, (values
 -- Original drawings served with the web preview, not game screenshots.
 insert into lineup_screenshots (lineup_id, step_id, storage_path, description, annotations, verification, width_px, height_px)
 select d.id, st.id, 'demo/' || i.file, i.description, i.annotations, 'demo', 1280, 720
-from demo_rows d
+from (select id, map_id, right(id::text, 12)::int as n from lineups where verification = 'demo') d
 join lineup_steps st on st.lineup_id = d.id
 join (values
   ('start_position', 'position.webp',  '{"en": "Demo drawing: where to stand", "ru": "Демо-рисунок: где стоять"}'::jsonb,
@@ -548,21 +547,21 @@ where d.n = 0;
 
 insert into lineup_throw_mechanics (lineup_id, position, throw_technique_id, movement, direction, requires_jump, requires_crouch, release_timing)
 select d.id, v.position, t.id, v.movement::throw_movement, v.direction::throw_direction, v.jump, v.crouch, v.timing
-from demo_rows d
+from (select id, map_id, right(id::text, 12)::int as n from lineups where verification = 'demo') d
 join (values
   ('w-jump-throw', 1, 'run',  'forward', true,  false, '{"en": "Not measured: this is demo content.", "ru": "Не измерено: это демо-контент."}'::jsonb),
   ('left-click',   1, 'none', null,      false, false, null),
   ('crouch-throw', 1, 'none', null,      false, true,  null)) as v (technique, position, movement, direction, jump, crouch, timing)
-  on v.technique = d.technique
+  on v.technique = case when d.n = 0 then 'w-jump-throw' else (array['left-click', 'w-jump-throw', 'crouch-throw'])[1 + (d.n / 3) % 3] end
 join throw_techniques t on t.slug = v.technique
 union all
 select d.id, 2, t.id, 'none', null, false, true, null
-from demo_rows d join throw_techniques t on t.slug = 'crouch-throw' where d.n = 0;
+from (select id, map_id, right(id::text, 12)::int as n from lineups where verification = 'demo') d join throw_techniques t on t.slug = 'crouch-throw' where d.n = 0;
 
 insert into lineup_actions (lineup_id, mechanics_id, beat, sort_order, input, action)
 select m.lineup_id, m.id, a.beat, a.sort_order, a.input::throw_input, a.action::throw_action
 from lineup_throw_mechanics m
-join demo_rows d on d.id = m.lineup_id
+join lineups d on d.id = m.lineup_id and d.verification = 'demo'
 join throw_techniques t on t.id = m.throw_technique_id
 join (values
   ('w-jump-throw', 1, 0, 'primary_attack', 'hold'),
@@ -578,4 +577,3 @@ join (values
   ('crouch-throw', 4, 0, 'crouch', 'release')) as a (technique, beat, sort_order, input, action) on a.technique = t.slug;
 
 update lineups set status = 'published', published_at = created_at where verification = 'demo';
-drop table demo_rows;
