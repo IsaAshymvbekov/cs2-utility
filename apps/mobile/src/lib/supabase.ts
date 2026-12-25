@@ -4,8 +4,8 @@ import { authStorage } from './auth-storage';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-// Demo drawings ship with the web preview instead of the storage bucket.
-const demoHost = process.env.EXPO_PUBLIC_DEMO_MEDIA_URL ?? 'https://isaashymvbekov.github.io/cs2-utility';
+// Our own drawings (demo pictures, map plans) ship with the web preview, not the storage bucket.
+const artHost = process.env.EXPO_PUBLIC_DEMO_MEDIA_URL ?? 'https://isaashymvbekov.github.io/cs2-utility';
 
 export class NotConfiguredError extends Error {
   constructor() {
@@ -26,5 +26,5 @@ export function db() {
 
 /** The only place that knows where media is hosted. */
 export function mediaUrl(path: string): string {
-  return path.startsWith('demo/') ? `${demoHost}/${path}` : `${url}/storage/v1/object/public/lineup-media/${path}`;
+  return /^(demo|art)\//.test(path) ? `${artHost}/${path}` : `${url}/storage/v1/object/public/lineup-media/${path}`;
 }

@@ -14,7 +14,8 @@ import { db } from '@/lib/supabase';
 
 const SUMMARY = `id, name, side, bombsite, difficulty, verification, published_at,
   map:maps(slug, name), grenade:grenades(slug, name), 
-  throws:lineup_throw_mechanics(position, technique:throw_techniques(slug, name))`;
+  throws:lineup_throw_mechanics(position, technique:throw_techniques(slug, name)),
+  pictures:lineup_steps(stage, screenshots:lineup_screenshots(storage_path, sort_order))`;
 
 const CALLOUT = 'id, name, alt_names, description';
 

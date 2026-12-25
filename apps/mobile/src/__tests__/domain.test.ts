@@ -13,6 +13,7 @@ const row = (n: number): LineupSummary => ({
   published_at: `2026-01-01T00:00:00.123456+00:00`,
   map: { slug: 'm', name: 'M' },
   grenade: { slug: 'smoke', name: { en: 'Smoke' } },
+  pictures: [],
   throws: [
     { position: 2, technique: { slug: 'crouch-throw', name: { en: 'Crouch' } } },
     { position: 1, technique: { slug: 'left-click', name: { en: 'Left click' } } },

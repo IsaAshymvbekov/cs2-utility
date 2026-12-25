@@ -1,23 +1,13 @@
-import type { LineupSummary, Side, Verification } from '@cs2/domain';
+import type { LineupSummary, Verification } from '@cs2/domain';
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useText } from '@/i18n';
-import { GrenadeIcon } from '@/ui/grenade-icon';
+import { GrenadeArt } from '@/ui/grenade-art';
+import { SideEmblem } from '@/ui/side-emblem';
 import { Txt } from '@/ui/text';
 import { color, radius } from '@/ui/tokens';
-
-export function SideTag({ side }: { side: Side }) {
-  const { t } = useText();
-  return (
-    <View style={[styles.tag, { borderColor: color[side] }]}>
-      <Txt variant="tag" tone={side}>
-        {t(`side.${side}`)}
-      </Txt>
-    </View>
-  );
-}
 
 const look = {
   demo: { tone: 'muted', border: color.muted, icon: 'flask-outline' },
@@ -59,8 +49,8 @@ export function LineupFacts({ lineup }: FactsProps) {
   const { t, l } = useText();
   return (
     <View style={styles.facts}>
-      <Fact icon={<GrenadeIcon slug={lineup.grenade.slug} size={16} />}>{l(lineup.grenade.name)}</Fact>
-      <Fact icon={<Ionicons name="people" size={15} color={color[lineup.side]} />} tint={color[lineup.side]}>
+      <Fact icon={<GrenadeArt slug={lineup.grenade.slug} size={22} />}>{l(lineup.grenade.name)}</Fact>
+      <Fact icon={<SideEmblem side={lineup.side} size={20} />} tint={color[lineup.side]}>
         {t(`sideLong.${lineup.side}`)}
       </Fact>
       {lineup.bombsite && (

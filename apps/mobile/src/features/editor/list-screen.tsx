@@ -6,7 +6,7 @@ import { VerificationTag } from '@/features/lineups/components/lineup-tags';
 import { Loaded } from '@/features/state';
 import { useText } from '@/i18n';
 import { Button } from '@/ui/controls';
-import { GrenadeIcon } from '@/ui/grenade-icon';
+import { GrenadeArt } from '@/ui/grenade-art';
 import { Notice, page, Section } from '@/ui/layout';
 import { Txt } from '@/ui/text';
 import { color, radius, space } from '@/ui/tokens';
@@ -60,7 +60,7 @@ function Row({ item }: { item: EditorItem }) {
   const { l } = useText();
   return (
     <Pressable accessibilityRole="link" onPress={() => open(item.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <GrenadeIcon slug={item.grenade.slug} />
+      <GrenadeArt slug={item.grenade.slug} size={36} />
       <View style={styles.text}>
         <Txt variant="strong">{l(item.name)}</Txt>
         <Txt variant="small" tone="muted">{item.map.name}</Txt>

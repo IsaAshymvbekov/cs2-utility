@@ -74,7 +74,8 @@
     "saved": "Saved",
     "share": "Share",
     "noPhoto": "No screenshot yet",
-    "difficulty": "Difficulty"
+    "difficulty": "Difficulty",
+    "from": "From"
   },
   "side": {
     "t": "T",
@@ -344,5 +345,21 @@
     "saving": "Saving",
     "failed": "That didn't work. Check your connection and try again.",
     "noPictures": "No screenshot yet for some steps. Players learn faster with pictures."
+  },
+  "mapView": {
+    "point": "this point",
+    "landing": "{{name}}, throws: {{count}}",
+    "start": "Throw from {{name}}, {{count}}",
+    "chooseLanding": "Tap where the grenade should land.",
+    "chooseStart": "Now choose where to throw from.",
+    "labels": "Callouts",
+    "list": "All in a list",
+    "noPlan": "The plan of this map isn't drawn yet. Choose from the list."
+  },
+  "grenadeShort": {
+    "smoke": "Smoke",
+    "molotov": "Molotov",
+    "flash": "Flash",
+    "he": "HE"
   }
 }

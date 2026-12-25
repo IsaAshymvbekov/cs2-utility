@@ -2,11 +2,11 @@ import type { Lookup, MapSummary } from '@cs2/domain';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Ellipse, G } from 'react-native-svg';
 
 import { lineupMediaUrl } from '@/features/lineups/media';
 import { useText } from '@/i18n';
-import { GrenadeIcon } from '@/ui/grenade-icon';
+import { GrenadeArt } from '@/ui/grenade-art';
+import { MapScene } from '@/ui/map-art';
 import { Txt } from '@/ui/text';
 import { color, radius, space } from '@/ui/tokens';
 
@@ -29,41 +29,24 @@ export function MapCard({ map, grenades = [], compact }: Props) {
       {map.preview_path ? (
         <Image source={lineupMediaUrl(map.preview_path)} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
-        <Contours seed={map.slug} />
+        <View style={StyleSheet.absoluteFill}>
+          <MapScene slug={map.slug} />
+        </View>
       )}
       <Txt variant={compact ? 'heading' : 'title'} numberOfLines={1}>
         {map.name}
       </Txt>
-      <Txt variant="small" tone="muted">
+      <Txt variant="small" style={styles.count}>
         {t('maps.lineups', { count: map.lineup_count })}
       </Txt>
       {!compact && (
         <View style={styles.icons}>
           {available.map((g) => (
-            <GrenadeIcon key={g.id} slug={g.slug} size={18} tint={color.muted} />
+            <GrenadeArt key={g.id} slug={g.slug} size={22} />
           ))}
         </View>
       )}
     </Pressable>
-  );
-}
-
-/** Stand-in for a missing preview: terrain-like rings, always the same for a given map. */
-function Contours({ seed }: { seed: string }) {
-  let hash = 7;
-  for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) % 9973;
-  const cx = 150 + (hash % 130);
-  const cy = 20 + (hash % 70);
-  const tilt = hash % 180;
-  const stretch = 0.45 + (hash % 40) / 100;
-  return (
-    <Svg style={StyleSheet.absoluteFill} viewBox="0 0 300 120" preserveAspectRatio="xMaxYMid slice">
-      <G rotation={tilt} origin={`${cx}, ${cy}`}>
-        {[14, 30, 48, 68, 90, 114].map((r, i) => (
-          <Ellipse key={r} cx={cx + i * 3} cy={cy} rx={r} ry={r * stretch} stroke={color.line} strokeWidth={1.2} fill="none" />
-        ))}
-      </G>
-    </Svg>
   );
 }
 
@@ -77,6 +60,7 @@ const styles = StyleSheet.create({
     padding: space.m,
   },
   compact: { width: 156, height: 88 },
-  pressed: { backgroundColor: color.raised },
-  icons: { position: 'absolute', top: space.m, left: space.m, flexDirection: 'row', gap: space.s },
+  pressed: { opacity: 0.8 },
+  count: { opacity: 0.85 },
+  icons: { position: 'absolute', top: space.m, left: space.m, flexDirection: 'row', gap: 5 },
 });

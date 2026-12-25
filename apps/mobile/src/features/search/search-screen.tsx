@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FilterBar } from '@/features/lineups/components/filter-bar';
+import { LineupPicker } from '@/features/lineups/components/lineup-picker';
 import { LineupResults } from '@/features/lineups/components/lineup-results';
 import { useMaps } from '@/features/maps/api';
 import { useText } from '@/i18n';
@@ -39,7 +39,7 @@ export function SearchScreen({ initialGrenadeId }: { initialGrenadeId?: string }
           <View style={{ gap: space.m }}>
             <Txt variant="display">{t('tabs.search')}</Txt>
             <SearchField value={text} onChange={setText} label={t('search.placeholder')} clearLabel={t('search.clearText')} />
-            <FilterBar filters={filters} onChange={setFilters} />
+            <LineupPicker filters={filters} onChange={setFilters} />
             <ChipRow>
               {maps.data?.map((m) => (
                 <Chip

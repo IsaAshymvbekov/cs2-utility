@@ -37,6 +37,7 @@ export const lineupSummary = z.object({
   map: z.object({ slug: z.string(), name: z.string() }),
   grenade: z.object({ slug: z.string(), name: localizedText }),
   throws: z.array(z.object({ position: z.number().int(), technique })),
+  pictures: z.array(z.object({ stage: z.string(), screenshots: z.array(z.object({ storage_path: z.string(), sort_order: z.number() })) })),
 });
 
 const callout = z.object({
@@ -101,7 +102,7 @@ export const lineupVideo = z.object({
   }),
 });
 
-export const lineupDetail = lineupSummary.extend({
+export const lineupDetail = lineupSummary.omit({ pictures: true }).extend({
   map: z.object({ id: z.uuid(), slug: z.string(), name: z.string() }),
   grenade: z.object({ id: z.uuid(), slug: z.string(), name: localizedText }),
   description: localizedText.nullable(),
@@ -142,6 +143,13 @@ export type ThrowVariant = z.infer<typeof throwVariant>;
 export type LineupVideo = z.infer<typeof lineupVideo>;
 
 /** Position 1 is the main way to throw a lineup; the rest are alternatives. */
-export function mainTechnique(lineup: LineupSummary): Lookup['name'] | undefined {
+export function mainTechnique(lineup: Pick<LineupSummary, 'throws'>): Lookup['name'] | undefined {
   return lineup.throws.find((t) => t.position === 1)?.technique.name;
+}
+
+/** Picture for a list: the result if there is one, otherwise any stage. */
+export function coverPicture(lineup: LineupSummary): string | undefined {
+  const withPictures = lineup.pictures.filter((p) => p.screenshots.length > 0);
+  const best = withPictures.find((p) => p.stage === 'result') ?? withPictures[0];
+  return best?.screenshots.reduce((a, b) => (b.sort_order < a.sort_order ? b : a)).storage_path;
 }

@@ -13,7 +13,7 @@ import { Loaded } from '@/features/state';
 import { useText } from '@/i18n';
 import { useDevice } from '@/lib/device-store';
 import { ChipRow } from '@/ui/controls';
-import { GrenadeIcon } from '@/ui/grenade-icon';
+import { GrenadeArt } from '@/ui/grenade-art';
 import { page, Section } from '@/ui/layout';
 import { Txt } from '@/ui/text';
 import { color, radius, space } from '@/ui/tokens';
@@ -63,7 +63,7 @@ export function HomeScreen() {
                     onPress={() => router.navigate({ pathname: '/search', params: { grenade: g.id } })}
                     style={({ pressed }) => [styles.grenade, pressed && styles.pressed]}
                   >
-                    <GrenadeIcon slug={g.slug} size={26} />
+                    <GrenadeArt slug={g.slug} size={48} />
                     <Txt variant="strong">{l(g.name)}</Txt>
                   </Pressable>
                 ))}
