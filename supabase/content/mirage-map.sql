@@ -26,7 +26,7 @@ from maps m, (values
 where m.slug = 'mirage'
 on conflict (map_id, slug) do nothing;
 
-update map_levels set radar_path = 'art/mirage-map.webp', width_px = 1400, height_px = 1400
+update map_levels set radar_path = 'art/mirage-plan.webp', width_px = 1400, height_px = 1400
 where map_id = (select id from maps where slug = 'mirage');
 
 insert into map_coordinates (map_id, callout_id, level_id, kind, position, x, y)
@@ -35,11 +35,25 @@ from maps m
 join map_levels lv on lv.map_id = m.id
 join map_callouts c on c.map_id = m.id
 join (values
-  ('t-spawn', 0.915, 0.370), ('top-mid', 0.680, 0.445), ('mid', 0.510, 0.455), ('window', 0.370, 0.455),
-  ('connector', 0.480, 0.570), ('jungle', 0.385, 0.670), ('stairs', 0.505, 0.670), ('a-site', 0.545, 0.810),
-  ('ct-spawn', 0.200, 0.730), ('ticket', 0.365, 0.845), ('palace', 0.770, 0.840), ('a-ramp', 0.740, 0.700),
-  ('short', 0.405, 0.330), ('b-site', 0.165, 0.255), ('bench', 0.075, 0.145), ('b-apartments', 0.510, 0.140),
-  ('market', 0.180, 0.465), ('market-door', 0.120, 0.370), ('market-window', 0.200, 0.370)) as p (slug, x, y) on p.slug = c.slug
+  ('t-spawn', 0.930, 0.335),
+  ('top-mid', 0.713, 0.395),
+  ('mid', 0.532, 0.455),
+  ('window', 0.367, 0.445),
+  ('connector', 0.485, 0.542),
+  ('jungle', 0.380, 0.620),
+  ('stairs', 0.505, 0.627),
+  ('a-site', 0.535, 0.805),
+  ('ct-spawn', 0.255, 0.730),
+  ('ticket', 0.417, 0.858),
+  ('palace', 0.767, 0.825),
+  ('a-ramp', 0.738, 0.662),
+  ('short', 0.383, 0.258),
+  ('b-site', 0.168, 0.240),
+  ('bench', 0.052, 0.228),
+  ('b-apartments', 0.292, 0.125),
+  ('market', 0.158, 0.427),
+  ('market-door', 0.105, 0.365),
+  ('market-window', 0.190, 0.365)) as p (slug, x, y) on p.slug = c.slug
 where m.slug = 'mirage'
 on conflict (callout_id, level_id, kind, position) do update set x = excluded.x, y = excluded.y;
 

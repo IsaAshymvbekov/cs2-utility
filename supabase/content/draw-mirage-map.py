@@ -1,7 +1,7 @@
-"""Draws the Mirage schematic and prints callout centres for mirage-map.sql.
+"""Draws the Mirage plan and prints callout centres for mirage-map.sql.
 
-A simplified plan made for this app from the map's general layout, not a copy of the game's radar.
-Usage: python3 draw-mirage-map.py ../../apps/mobile/public/art/mirage-map.webp
+Our own simplified floor plan in the map's real proportions. It contains no game or third-party artwork.
+Usage: python3 draw-mirage-map.py ../../apps/mobile/public/art/mirage-plan.webp
 """
 import io
 import sys
@@ -9,57 +9,122 @@ import sys
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-# Rooms on a 100 x 100 grid: slug -> (x, y, width, height), or None for the drawing only.
-ROOMS = {
-    't-spawn': (86, 30, 11, 14), 'top-mid': (60, 36, 16, 17), 'mid': (42, 41, 18, 9), 'window': (33, 41, 8, 9),
-    'connector': (44, 52, 8, 10), 'jungle': (33, 63, 11, 8), 'stairs': (46, 63, 9, 8), 'a-site': (46, 74, 17, 14),
-    'ct-spawn': (13, 66, 14, 14), 'ticket': (29, 80, 15, 9), 'palace': (66, 79, 22, 10), 'a-ramp': (65, 66, 18, 8),
-    'short': (36, 27, 9, 12), 'b-site': (9, 19, 15, 13), 'bench': (3, 11, 9, 7), 'b-apartments': (40, 10, 22, 8),
-    'market': (8, 41, 20, 11),
+# Walkable areas on a 100 x 100 grid. Areas that overlap or touch are open to each other.
+AREAS = {
+    'B site, van, bench': [(2.5, 17.25), (8.75, 17.25), (9.5, 11.0), (15.25, 10.25), (15.25, 15.25), (28.75, 15.25), (28.75, 35.75), (7.75, 35.75), (7.75, 31.25), (8.75, 28.25), (2.5, 27.75)],
+    'B apartments, back alley, house': [(15.25, 9.75), (40.75, 9.75), (40.75, 15.25), (52.5, 15.25), (52.5, 9.25), (79.25, 9.25), (79.25, 13.25), (60.75, 13.25), (60.75, 22.25), (36.25, 22.25), (36.25, 15.25), (15.25, 15.25)],
+    'apartments ramp, side alley': [(67.25, 14.0), (90.0, 14.0), (91.0, 17.75), (96.0, 17.75), (96.0, 27.25), (92.25, 27.25), (92.25, 24.5), (87.5, 24.5), (87.5, 20.25), (76.0, 20.25), (73.5, 22.75), (73.5, 32.5), (67.5, 32.5)],
+    'house exit': [(75.5, 12.25), (80.0, 12.25), (80.0, 15.75), (75.5, 15.75)],
+    'top mid, mid': [(67.5, 32.0), (76.0, 32.0), (76.0, 52.0), (55.0, 52.0), (55.0, 48.75), (39.25, 48.75), (39.25, 38.75), (42.0, 38.75), (42.0, 42.75), (63.0, 42.75), (63.0, 37.5), (67.5, 35.0)],
+    'catwalk': [(43.0, 27.25), (47.0, 27.25), (47.0, 34.0), (48.75, 37.5), (63.25, 37.5), (63.25, 41.75), (43.0, 41.75)],
+    'B short': [(28.75, 16.5), (35.75, 17.25), (35.75, 23.25), (47.0, 23.25), (47.0, 31.25), (43.0, 31.25), (43.0, 28.25), (28.75, 28.25)],
+    'ladder room': [(35.75, 31.25), (38.25, 31.25), (38.25, 40.25), (35.75, 40.25)],
+    'sniper nest': [(34.75, 40.0), (38.25, 40.0), (38.25, 57.75), (34.75, 57.75)],
+    'window opening': [(38.0, 42.75), (39.5, 42.75), (39.5, 47.5), (38.0, 47.5)],
+    'rat hole': [(30.0, 49.5), (35.0, 49.5), (35.0, 52.5), (33.0, 52.5), (33.0, 57.5), (30.0, 57.5)],
+    'market': [(9.0, 37.25), (21.5, 37.25), (23.5, 41.25), (28.25, 41.25), (28.25, 46.5), (9.0, 46.5)],
+    'market door': [(9.0, 35.25), (12.0, 35.25), (12.0, 37.5), (9.0, 37.5)],
+    'market window': [(17.0, 35.25), (21.25, 35.25), (21.25, 37.5), (17.0, 37.5)],
+    'market exit': [(25.0, 46.25), (28.25, 46.25), (28.25, 47.75), (25.0, 47.75)],
+    'CT lane': [(24.25, 47.25), (30.5, 47.25), (30.5, 58.5), (29.25, 58.5), (29.25, 66.25), (24.25, 66.25)],
+    'CT spawn': [(24.5, 65.75), (30.5, 65.75), (30.5, 79.5), (25.0, 79.5), (23.75, 77.0), (16.5, 77.0), (16.5, 70.25), (22.5, 70.25), (24.5, 68.75)],
+    'ticket': [(25.0, 79.25), (30.5, 78.25), (32.25, 79.0), (32.25, 81.25), (41.75, 81.75), (45.75, 80.75), (45.75, 89.5), (43.75, 90.75), (37.5, 88.0), (29.25, 85.75), (27.75, 85.75)],
+    'A site': [(44.75, 68.75), (45.5, 65.25), (55.0, 65.0), (58.0, 65.0), (58.0, 62.5), (68.75, 62.5), (68.75, 70.0), (63.0, 70.75), (63.0, 85.5), (55.0, 85.5), (43.75, 90.75), (41.75, 87.5), (41.75, 81.75), (45.5, 80.75), (44.75, 75.75)],
+    'jungle, stairs': [(34.0, 58.5), (41.5, 58.5), (41.5, 59.75), (52.75, 59.75), (54.25, 65.75), (45.5, 66.25), (45.5, 64.25), (41.5, 64.25), (41.5, 65.5), (34.0, 65.5)],
+    'nest to jungle': [(35.0, 57.5), (37.75, 57.5), (37.75, 59.0), (35.0, 59.0)],
+    'connector': [(44.75, 50.0), (52.25, 50.0), (52.25, 58.75), (44.75, 58.75)],
+    'connector to mid': [(46.25, 47.75), (50.75, 47.75), (50.75, 50.75), (46.25, 50.75)],
+    'connector to stairs': [(47.0, 58.25), (50.75, 58.25), (50.75, 60.25), (47.0, 60.25)],
+    'A ramp': [(68.0, 62.5), (75.0, 62.5), (75.0, 65.75), (76.75, 65.75), (76.75, 55.75), (79.75, 55.75), (79.75, 53.25), (88.75, 53.25), (88.75, 39.0), (92.75, 39.0), (92.75, 57.75), (81.5, 57.75), (81.5, 70.0), (70.0, 70.0), (70.0, 65.75), (68.0, 65.75)],
+    'palace alley': [(92.75, 39.0), (96.5, 39.0), (96.5, 64.5), (87.75, 64.5), (87.75, 75.25), (84.75, 75.25), (84.75, 61.5), (92.75, 61.5), (92.75, 57.5)],
+    'palace': [(70.0, 75.25), (89.0, 75.25), (89.0, 85.0), (64.0, 85.0), (64.0, 79.5), (70.0, 79.5)],
+    'balcony': [(62.25, 73.75), (67.75, 73.75), (67.75, 80.25), (62.25, 80.25)],
+    'T spawn': [(89.0, 27.0), (95.5, 27.0), (97.25, 28.5), (97.25, 39.75), (89.0, 39.75)],
 }
-CORRIDORS = [  # points of a wide line
-    [(88, 32), (88, 20), (70, 20), (70, 40)], [(88, 22), (76, 13), (58, 13)], [(44, 14), (30, 14), (18, 20)],
-    [(92, 42), (92, 62), (80, 69)], [(90, 60), (90, 70), (84, 82)], [(68, 84), (60, 82)], [(68, 70), (60, 77)],
-    [(55, 45), (62, 44)], [(40, 45), (45, 45)], [(48, 48), (48, 54)], [(47, 60), (40, 66)], [(50, 60), (50, 66)], [(51, 68), (53, 77)],
-    [(35, 67), (24, 70)], [(24, 76), (33, 84)], [(41, 84), (49, 82)], [(38, 46), (30, 47), (24, 47)], [(40, 36), (40, 42)],
-    [(38, 31), (22, 27)], [(12, 30), (12, 43)], [(20, 30), (20, 43)], [(18, 50), (18, 68)], [(8, 17), (13, 22)], [(44, 34), (48, 42)],
+WALLS = [  # inside the areas
+    [(20.0, 15.25), (36.25, 15.25)],
+    [(28.75, 15.25), (28.75, 18.25)],
+    [(28.75, 21.25), (28.75, 23.75)],
+    [(28.75, 26.25), (28.75, 28.25)],
+    [(93.0, 45.25), (93.0, 57.75)],
 ]
-DOORS = {'market-door': (12, 37), 'market-window': (20, 37)}
+BOXES = [  # x, y, width, height
+    (17.75, 19.75, 2.25, 1.75),
+    (18.25, 25.0, 2.25, 3.0),
+    (6.75, 21.75, 1.0, 2.25),
+    (9.75, 11.75, 2.75, 2.25),
+    (42.5, 28.5, 1.75, 1.75),
+    (69.5, 43.25, 2.75, 2.75),
+    (65.5, 50.25, 1.75, 1.5),
+    (31.25, 49.0, 1.5, 1.5),
+    (37.25, 52.5, 1.25, 2.5),
+    (58.25, 64.75, 3.25, 1.75),
+    (60.25, 62.5, 1.75, 2.25),
+    (63.25, 70.25, 2.0, 1.75),
+    (50.25, 76.25, 2.0, 1.5),
+    (56.0, 77.25, 2.25, 1.75),
+    (56.75, 81.75, 2.0, 2.0),
+    (42.0, 87.5, 1.75, 1.75),
+    (77.0, 55.5, 2.75, 1.75),
+    (72.5, 79.25, 1.5, 1.5),
+    (77.0, 79.25, 1.5, 1.5),
+    (81.25, 79.25, 1.5, 1.5),
+    (15.25, 37.0, 2.0, 1.75),
+    (44.75, 73.25, 0.75, 4.25),
+]
+SITES = {'A': (49.75, 77.75, 7.75, 6.0), 'B': (12.75, 20.0, 8.25, 8.5)}
+UNDERPASS = [(40.5, 23.25), (40.5, 39.0)]
+CENTRES = {
+    't-spawn': (93.0, 33.5),
+    'top-mid': (71.25, 39.5),
+    'mid': (53.25, 45.5),
+    'window': (36.75, 44.5),
+    'connector': (48.5, 54.25),
+    'jungle': (38.0, 62.0),
+    'stairs': (50.5, 62.75),
+    'a-site': (53.5, 80.5),
+    'ct-spawn': (25.5, 73.0),
+    'ticket': (41.75, 85.75),
+    'palace': (76.75, 82.5),
+    'a-ramp': (73.75, 66.25),
+    'short': (38.25, 25.75),
+    'b-site': (16.75, 24.0),
+    'bench': (5.25, 22.75),
+    'b-apartments': (29.25, 12.5),
+    'market': (15.75, 42.75),
+    'market-door': (10.5, 36.5),
+    'market-window': (19.0, 36.5),
+}
 
 
 def main(out):
-    def path(points):
-        return 'M' + 'L'.join(f'{x} {y}' for x, y in points)
+    def shape(points):
+        return '<polygon points="' + ' '.join(f'{x},{y}' for x, y in points) + '"/>'
 
-    lanes = ''.join(f'<path d="{path(p)}"/>' for p in CORRIDORS)
-    rooms = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.4"/>' for x, y, w, h in ROOMS.values())
-
-    def zone(slug, fill):
-        x, y, w, h = ROOMS[slug]
-        return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.4" fill="{fill}"/>'
-
-    def letter(slug, text):
-        x, y, w, h = ROOMS[slug]
-        return (f'<circle cx="{x + w / 2}" cy="{y + h / 2}" r="4.6" fill="none" stroke="#FF7A1A" stroke-width=".7"/>'
-                f'<text x="{x + w / 2}" y="{y + h / 2 + 2.2}" font-size="6.2" font-weight="800" font-family="sans-serif" fill="#FF7A1A" text-anchor="middle">{text}</text>')
-
+    areas = ''.join(shape(p) for p in AREAS.values())
+    boxes = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx=".3"/>' for x, y, w, h in BOXES)
+    walls = ''.join(f'<path d="M{a} {b}L{c} {d}"/>' for (a, b), (c, d) in WALLS)
+    sites = letters = ''
+    for name, (x, y, w, h) in SITES.items():
+        cx, cy = x + w / 2, y + h / 2
+        sites += (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx=".6" fill="#FF7A1A" fill-opacity=".16" stroke="#FF7A1A" stroke-width=".35"/>')
+        letters += (f'<text x="{cx}" y="{cy + 1.7}" font-size="4.8" font-weight="800" font-family="sans-serif" fill="#FF7A1A" text-anchor="middle">{name}</text>')
+    (ux, u1), (_, u2) = UNDERPASS
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1400" viewBox="0 0 100 100">
-<defs><pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#1C1F23" stroke-width=".25"/></pattern></defs>
-<rect width="100" height="100" fill="#131518"/><rect width="100" height="100" fill="url(#grid)"/>
-<g fill="#5B646E" stroke="#5B646E" stroke-width="1.2" stroke-linejoin="round">{rooms}<g fill="none" stroke-width="7.2" stroke-linecap="round">{lanes}</g></g>
-<g fill="#343A41"><g fill="none" stroke="#343A41" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">{lanes}</g>{rooms}</g>
-{zone('t-spawn', '#5A4326')}{zone('ct-spawn', '#25405E')}{zone('a-site', '#4A3326')}{zone('b-site', '#4A3326')}
-{letter('a-site', 'A')}{letter('b-site', 'B')}
+<rect width="100" height="100" fill="#131518"/>
+<g fill="#6B7580" stroke="#6B7580" stroke-width=".9" stroke-linejoin="round">{areas}</g>
+<g fill="#343A41" stroke="#343A41" stroke-width=".1">{areas}</g>
+<g fill="#5A4326">{shape(AREAS['T spawn'])}</g><g fill="#25405E">{shape(AREAS['CT spawn'])}</g>
+<path d="M{ux} {u1}V{u2}" stroke="#7D8894" stroke-width="2.6" stroke-dasharray=".5 .7" fill="none" opacity=".55"/>
+{sites}<g fill="#59626C" stroke="#7D8894" stroke-width=".2">{boxes}</g>
+<g stroke="#6B7580" stroke-width=".5" stroke-linecap="round">{walls}</g>{letters}
 </svg>'''
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path='/usr/bin/google-chrome')
         page = browser.new_page(viewport={'width': 1400, 'height': 1400})
         page.set_content(f'<style>body{{margin:0}}svg{{display:block}}</style>{svg}')
         Image.open(io.BytesIO(page.screenshot())).convert('RGB').save(out, quality=88)
-    for slug, (x, y, w, h) in ROOMS.items():
-        print(f"  ('{slug}', {(x + w / 2) / 100:.3f}, {(y + h / 2) / 100:.3f}),")
-    for slug, (x, y) in DOORS.items():
-        print(f"  ('{slug}', {x / 100:.3f}, {y / 100:.3f}),")
+    print(',\n'.join(f"  ('{slug}', {x / 100:.3f}, {y / 100:.3f})" for slug, (x, y) in CENTRES.items()))
 
 
 main(sys.argv[1])
