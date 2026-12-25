@@ -1,0 +1,28 @@
+# Secrets: this repository is public
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+credentials.json
+
+# Dependencies and builds
+node_modules/
+.expo/
+dist/
+/apps/mobile/ios/
+/apps/mobile/android/
+*.tsbuildinfo
+coverage/
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+.DS_Store
+*.log
