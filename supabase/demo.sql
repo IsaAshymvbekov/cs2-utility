@@ -54,7 +54,7 @@ insert into lineup_steps (lineup_id, position, stage, instruction)
 select d.id, s.position, s.stage::step_stage, s.instruction
 from demo_rows d, (values
   (1, 'start_position', '{"en": "Stand in the marked spot and press against the crates.", "ru": "Встаньте в отмеченную точку и прижмитесь к ящикам."}'::jsonb),
-  (2, 'crosshair',      '{"en": "Aim at the circled corner under the roof.", "ru": "Наведите прицел на обведённый угол под крышей."}'),
+  (2, 'crosshair',      '{"en": "Aim at the circled corner of the window.", "ru": "Наведите прицел на обведённый угол окна."}'),
   (3, 'throw',          '{"en": "Follow the key sequence without moving the crosshair.", "ru": "Повторите последовательность клавиш, не сдвигая прицел."}'),
   (4, 'result',         '{"en": "The grenade stops on the ledge and covers the window.", "ru": "Граната останавливается на карнизе и закрывает окно."}')) as s (position, stage, instruction);
 
@@ -67,7 +67,7 @@ join (values
   ('start_position', 'position.webp',  '{"en": "Demo drawing: where to stand", "ru": "Демо-рисунок: где стоять"}'::jsonb,
    '[{"type": "circle", "x": 0.27, "y": 0.8, "r": 0.07}]'::jsonb),
   ('crosshair', 'crosshair.webp', '{"en": "Demo drawing: where to aim", "ru": "Демо-рисунок: куда целиться"}',
-   '[{"type": "circle", "x": 0.4, "y": 0.4, "r": 0.06}, {"type": "crosshair", "x": 0.4, "y": 0.4}]'),
+   '[{"type": "circle", "x": 0.414, "y": 0.417, "r": 0.05}, {"type": "crosshair", "x": 0.414, "y": 0.417}]'),
   ('throw', 'throw.webp', '{"en": "Demo drawing: direction of movement", "ru": "Демо-рисунок: направление движения"}',
    '[{"type": "arrow", "x": 0.36, "y": 0.93, "x2": 0.47, "y2": 0.66}]'),
   ('result', 'result.webp', '{"en": "Demo drawing: where the smoke lands", "ru": "Демо-рисунок: где встаёт смок"}',
