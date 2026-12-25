@@ -8,6 +8,7 @@ import { useNewLineups, usePopularLineups, useRecommendedLineups } from '@/featu
 import { LineupList } from '@/features/lineups/components/lineup-row';
 import { useGrenades, useMaps } from '@/features/maps/api';
 import { MapCard } from '@/features/maps/components/map-card';
+import { LanguageSwitch } from '@/features/settings/language-switch';
 import { Loaded } from '@/features/state';
 import { useText } from '@/i18n';
 import { useDevice } from '@/lib/device-store';
@@ -31,17 +32,19 @@ export function HomeScreen() {
 
   return (
     <ScrollView style={page.fill} contentContainerStyle={[page.content, { paddingTop: insets.top + space.l }]}>
+      <View style={styles.top}>
+        <Txt variant="display" style={styles.title}>{last ? t('home.continue') : t('home.pickMap')}</Txt>
+        <LanguageSwitch />
+      </View>
       <Loaded query={maps}>
         {(all) => (
           <>
             {last ? (
               <View style={styles.block}>
-                <Txt variant="display">{t('home.continue')}</Txt>
                 <MapCard map={last} grenades={grenades.data} />
               </View>
             ) : (
               <View style={styles.block}>
-                <Txt variant="display">{t('home.pickMap')}</Txt>
                 <Txt tone="muted">{t('home.pickMapHint')}</Txt>
                 <ChipRow>
                   {startingMaps(all).map((m) => (
@@ -115,6 +118,8 @@ function Lineups({ title, query, exclude = [] }: { title: string; query: UseQuer
 }
 
 const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.m, marginBottom: -space.m },
+  title: { flex: 1 },
   block: { gap: space.m },
   grenades: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   grenade: {

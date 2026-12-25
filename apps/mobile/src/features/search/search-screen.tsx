@@ -38,7 +38,7 @@ export function SearchScreen({ initialGrenadeId }: { initialGrenadeId?: string }
         header={
           <View style={{ gap: space.m }}>
             <Txt variant="display">{t('tabs.search')}</Txt>
-            <SearchField value={text} onChange={setText} label={t('search.placeholder')} clearLabel={t('search.clear')} />
+            <SearchField value={text} onChange={setText} label={t('search.placeholder')} clearLabel={t('search.clearText')} />
             <FilterBar filters={filters} onChange={setFilters} />
             <ChipRow>
               {maps.data?.map((m) => (

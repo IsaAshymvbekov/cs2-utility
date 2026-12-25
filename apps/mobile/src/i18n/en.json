@@ -30,7 +30,8 @@
     "placeholder": "Map, callout, lineup name",
     "none": "Nothing found",
     "noneHint": "Remove a filter or try fewer words.",
-    "clear": "Clear filters"
+    "clear": "Clear filters",
+    "clearText": "Clear text"
   },
   "favorites": {
     "none": "No saved lineups yet",

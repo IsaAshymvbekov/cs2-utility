@@ -48,7 +48,7 @@ export function MapsScreen() {
       ListHeaderComponent={
         <View style={{ gap: space.m, marginBottom: space.s }}>
           <Txt variant="display">{t('tabs.maps')}</Txt>
-          <SearchField value={text} onChange={setText} label={t('maps.find')} />
+          <SearchField value={text} onChange={setText} label={t('maps.find')} clearLabel={t('search.clearText')} />
           <ChipRow>
             {(['all', 'active', 'reserve'] as const).map((p) => (
               <Chip key={p} label={t(`maps.${p}`)} selected={pool === p} onPress={() => setPool(p)} />

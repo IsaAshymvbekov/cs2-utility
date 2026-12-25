@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { color, font, radius, space, touch } from './tokens';
 
-type Props = { value: string; onChange: (text: string) => void; label: string; clearLabel?: string };
+type Props = { value: string; onChange: (text: string) => void; label: string; clearLabel: string };
 
-export function SearchField({ value, onChange, label, clearLabel = 'Clear' }: Props) {
+export function SearchField({ value, onChange, label, clearLabel }: Props) {
   return (
     <View style={styles.box}>
       <Ionicons name="search" size={18} color={color.muted} />
