@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { annotation, bombsite, difficulty, side, verification, type Annotation } from './schemas';
 import type { LocalizedText } from './text';
+import type { Point } from './map-view';
 import { throwInput, type ThrowAction, type ThrowInput } from './throw';
 
 export const mainStages = ['start_position', 'crosshair', 'throw', 'result'] as const;
@@ -28,6 +29,8 @@ export type Draft = {
   startId: string | null;
   landingId: string | null;
   targetId: string | null;
+  /** Exact places on the plan, when someone marked them. */
+  points: { levelId: string | null; start: Point | null; landing: Point | null };
   coverage: { calloutId: string; role: CoverageRole }[];
   steps: DraftStep[];
   throws: DraftThrow[];
@@ -37,11 +40,13 @@ export type Draft = {
 export const emptyText = (): DraftText => ({ ru: '', en: '' });
 const hasText = (t: DraftText) => t.ru.trim() !== '' || t.en.trim() !== '';
 
+export const noPoints = (): Draft['points'] => ({ levelId: null, start: null, landing: null });
+
 export function emptyDraft(id: string, mapId: string, grenadeId: string): Draft {
   return {
     id, mapId, grenadeId, side: 't', bombsite: null, difficulty: 'medium',
     name: emptyText(), description: emptyText(), tip: emptyText(),
-    startId: null, landingId: null, targetId: null, coverage: [],
+    startId: null, landingId: null, targetId: null, points: noPoints(), coverage: [],
     steps: mainStages.map((stage) => ({ stage, instruction: emptyText(), screenshots: [] })),
     throws: [], videos: [],
   };
@@ -164,6 +169,7 @@ export function toPayload(d: Draft) {
     id: d.id, map_id: d.mapId, grenade_id: d.grenadeId, side: d.side, bombsite: d.bombsite, difficulty: d.difficulty,
     name: packText(d.name), description: packText(d.description), tip: packText(d.tip),
     start_callout_id: d.startId, landing_callout_id: d.landingId, target_callout_id: d.targetId,
+    points: { level_id: d.points.levelId, start: d.points.start, landing: d.points.landing },
     coverage: d.coverage.map((c) => ({ callout_id: c.calloutId, role: c.role })),
     steps: d.steps
       .filter((s) => hasText(s.instruction) || s.screenshots.length > 0)
@@ -199,6 +205,8 @@ export const draftRow = z.object({
   name: partialText, description: partialText, tip: partialText,
   status: z.enum(['draft', 'published', 'archived']), verification, verified_game_build: z.string().nullable(),
   start_callout_id: z.uuid().nullable(), landing_callout_id: z.uuid().nullable(), target_callout_id: z.uuid().nullable(),
+  start_level_id: z.uuid().nullable(), landing_level_id: z.uuid().nullable(),
+  start_x: z.number().nullable(), start_y: z.number().nullable(), landing_x: z.number().nullable(), landing_y: z.number().nullable(),
   coverage: z.array(z.object({ callout_id: z.uuid(), role: z.enum(['primary', 'secondary', 'blocks']) })),
   steps: z.array(z.object({
     stage: z.enum([...mainStages, 'extra']), position: z.number(), instruction: partialText,
@@ -218,6 +226,7 @@ export const draftRow = z.object({
 export type DraftRow = z.infer<typeof draftRow>;
 
 const unpackText = (t: LocalizedText | null): DraftText => ({ ru: t?.ru ?? '', en: t?.en ?? '' });
+const point = (x: number | null, y: number | null): Point | null => (x === null || y === null ? null : { x, y });
 const byOrder = <T extends { sort_order: number }>(rows: T[]) => [...rows].sort((a, b) => a.sort_order - b.sort_order);
 
 export function fromRow(row: DraftRow): Draft {
@@ -231,6 +240,11 @@ export function fromRow(row: DraftRow): Draft {
     id: row.id, mapId: row.map_id, grenadeId: row.grenade_id, side: row.side, bombsite: row.bombsite, difficulty: row.difficulty,
     name: unpackText(row.name), description: unpackText(row.description), tip: unpackText(row.tip),
     startId: row.start_callout_id, landingId: row.landing_callout_id, targetId: row.target_callout_id,
+    points: {
+      levelId: row.start_level_id ?? row.landing_level_id,
+      start: point(row.start_x, row.start_y),
+      landing: point(row.landing_x, row.landing_y),
+    },
     coverage: row.coverage.map((c) => ({ calloutId: c.callout_id, role: c.role })),
     steps: [
       ...mainStages.map((stage): DraftStep => {

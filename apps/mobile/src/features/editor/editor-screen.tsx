@@ -1,5 +1,5 @@
 import {
-  emptyDraft, emptyText, fromRow, isTranslated, presetActions, publishProblems, saveProblems,
+  emptyDraft, emptyText, fromRow, isTranslated, noPoints, presetActions, publishProblems, saveProblems,
   type CoverageRole, type Draft, type DraftRow, type Verification,
 } from '@cs2/domain';
 import { randomUUID } from 'expo-crypto';
@@ -21,6 +21,7 @@ import { color, maxContentWidth, space } from '@/ui/tokens';
 
 import { deleteLineup, saveDraft, setStatus, setVerification, useEditorRow, useTechniques } from './api';
 import { BilingualField, Card, Choice, NewCallout, useCalloutOptions } from './components/inputs';
+import { PointPicker } from './components/point-picker';
 import { StageEditor } from './components/stage-editor';
 import { ThrowEditor } from './components/throw-editor';
 import { VideoEditor } from './components/video-editor';
@@ -137,7 +138,7 @@ function Editor({ initial, saved: initialSaved }: { initial: Draft; saved: Saved
             options={(maps.data ?? []).map((m) => ({ value: m.id, label: m.name }))}
             selected={[draft.mapId]}
             // Callouts belong to one map, so another map starts with none chosen.
-            onToggle={(mapId) => mapId !== draft.mapId && change({ mapId, startId: null, landingId: null, targetId: null, coverage: [] })}
+            onToggle={(mapId) => mapId !== draft.mapId && change({ mapId, startId: null, landingId: null, targetId: null, points: noPoints(), coverage: [] })}
           />
           <Choice
             label={t('editor.grenade')}
@@ -181,6 +182,7 @@ function Editor({ initial, saved: initialSaved }: { initial: Draft; saved: Saved
             />
           ))}
           <NewCallout mapId={draft.mapId} />
+          <PointPicker draft={draft} onChange={(points) => change({ points })} />
         </Card>
 
         {draft.throws.map((value, index) => (

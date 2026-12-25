@@ -10,6 +10,7 @@ import { db } from '@/lib/supabase';
 
 const ROW = `id, map_id, grenade_id, side, bombsite, difficulty, name, description, tip, status, verification, verified_game_build,
   start_callout_id, landing_callout_id, target_callout_id,
+  start_level_id, landing_level_id, start_x, start_y, landing_x, landing_y,
   coverage:lineup_coverage_areas(callout_id, role),
   steps:lineup_steps(stage, position, instruction, screenshots:lineup_screenshots(id, sort_order, storage_path, annotations)),
   throws:lineup_throw_mechanics(id, position, release_timing, technique:throw_techniques(id, slug),

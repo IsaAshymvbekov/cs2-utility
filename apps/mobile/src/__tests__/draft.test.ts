@@ -54,9 +54,11 @@ test('an unfinished lineup from the database opens with all four stages', () => 
   const row = draftRow.parse({
     id: uuid(), map_id: uuid(), grenade_id: uuid(), side: 't', bombsite: null, difficulty: 'medium', name: { ru: 'Смок' },
     description: null, tip: null, status: 'draft', verification: 'pending', verified_game_build: null,
-    start_callout_id: null, landing_callout_id: null, target_callout_id: null, coverage: [], throws: [], videos: [],
+    start_callout_id: null, landing_callout_id: null, target_callout_id: null, start_level_id: null, landing_level_id: null,
+    start_x: 0.9, start_y: 0.4, landing_x: null, landing_y: null, coverage: [], throws: [], videos: [],
     steps: [{ stage: 'result', position: 1, instruction: { en: 'Done' }, screenshots: [] }],
   });
   const draft = fromRow(row);
+  expect(draft.points).toEqual({ levelId: null, start: { x: 0.9, y: 0.4 }, landing: null });
   expect(draft.steps.map((s) => [s.stage, s.instruction.en])).toEqual([['start_position', ''], ['crosshair', ''], ['throw', ''], ['result', 'Done']]);
 });

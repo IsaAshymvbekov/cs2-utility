@@ -1,12 +1,13 @@
 import type { Annotation, DraftShot, DraftStep } from '@cs2/domain';
 import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { StageImage } from '@/features/lineups/components/stage-image';
 import { useText } from '@/i18n';
 import { logError } from '@/lib/log';
 import { Button, Chip } from '@/ui/controls';
+import { tapPoint } from '@/ui/tap-point';
 import { Txt } from '@/ui/text';
 import { radius, space } from '@/ui/tokens';
 
@@ -60,12 +61,6 @@ export function StageEditor({ lineupId, number, step, onChange, onRemove }: Prop
   );
 }
 
-/** Browsers report a tap as offsetX/offsetY, phones as locationX/locationY. */
-function tapPoint({ nativeEvent }: GestureResponderEvent): [number, number] {
-  const e = nativeEvent as Partial<{ locationX: number; locationY: number; offsetX: number; offsetY: number }>;
-  return [e.locationX ?? e.offsetX ?? NaN, e.locationY ?? e.offsetY ?? NaN];
-}
-
 type Tool = 'aim' | 'circle' | 'arrow';
 type PictureProps = { shot: DraftShot; label: string; onChange: (shot: DraftShot) => void; onRemove: () => void };
 
@@ -77,11 +72,7 @@ function PictureEditor({ shot, label, onChange, onRemove }: PictureProps) {
   const [tail, setTail] = useState<{ x: number; y: number } | null>(null);
   const add = (...marks: Annotation[]) => onChange({ ...shot, annotations: [...shot.annotations, ...marks] });
 
-  function place(px: number, py: number) {
-    if (!Number.isFinite(px) || !Number.isFinite(py)) return;
-    const clamp = (v: number) => Math.min(1, Math.max(0, Math.round(v * 1000) / 1000));
-    const x = clamp(px / size.width);
-    const y = clamp(py / size.height);
+  function place({ x, y }: { x: number; y: number }) {
     if (tool === 'aim') add({ type: 'circle', x, y, r: 0.05 }, { type: 'crosshair', x, y });
     if (tool === 'circle') add({ type: 'circle', x, y, r: 0.07 });
     if (tool === 'arrow') {
@@ -102,7 +93,10 @@ function PictureEditor({ shot, label, onChange, onRemove }: PictureProps) {
         accessibilityRole="button"
         accessibilityLabel={t('editor.placeMark', { name: label })}
         onLayout={(e) => setSize(e.nativeEvent.layout)}
-        onPress={(e) => place(...tapPoint(e))}
+        onPress={(e) => {
+          const point = tapPoint(e, size);
+          if (point) place(point);
+        }}
         style={styles.image}
       >
         <View style={{ pointerEvents: 'none' }}>

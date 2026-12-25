@@ -344,7 +344,15 @@
     "savedNow": "Saved",
     "saving": "Saving",
     "failed": "That didn't work. Check your connection and try again.",
-    "noPictures": "No screenshot yet for some steps. Players learn faster with pictures."
+    "noPictures": "No screenshot yet for some steps. Players learn faster with pictures.",
+    "points": "Exact points on the plan",
+    "pointsHint": "Optional. Helps tell apart several throws from one area. Hollow marks show the middle of the callout.",
+    "point": {
+      "start": "Throw from",
+      "landing": "Lands at"
+    },
+    "clearPoint": "Remove point",
+    "placePoint": "Place on the plan: {{name}}"
   },
   "mapView": {
     "point": "this point",
