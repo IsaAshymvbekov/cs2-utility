@@ -1,0 +1,92 @@
+{
+  "tabs": { "home": "Home", "maps": "Maps", "search": "Search", "favorites": "Favorites", "profile": "Profile" },
+  "home": {
+    "continue": "Continue",
+    "pickMap": "Pick a map",
+    "pickMapHint": "Start with the one you play most.",
+    "allMaps": "All maps",
+    "grenades": "By grenade",
+    "recentMaps": "Recent maps",
+    "recommended": "Recommended for you",
+    "popular": "Popular",
+    "new": "Recently added"
+  },
+  "maps": {
+    "find": "Find a map",
+    "all": "All",
+    "active": "Active pool",
+    "reserve": "Other maps",
+    "lineups": "Lineups: {{count}}",
+    "none": "No maps match",
+    "noneHint": "Try a shorter name or show all maps."
+  },
+  "search": {
+    "placeholder": "Map, callout, lineup name",
+    "none": "Nothing found",
+    "noneHint": "Remove a filter or try fewer words.",
+    "clear": "Clear filters"
+  },
+  "favorites": {
+    "none": "No saved lineups yet",
+    "noneHint": "Tap Save on any lineup to keep it here.",
+    "browse": "Browse maps",
+    "onDevice": "Saved on this device"
+  },
+  "profile": {
+    "guest": "Guest",
+    "guestHint": "Your saved lineups and history stay on this device.",
+    "saved": "Saved lineups",
+    "recent": "Recently viewed",
+    "language": "Language",
+    "auto": "Phone language",
+    "history": "History",
+    "clearHistory": "Clear viewing history",
+    "about": "Unofficial fan project. Not affiliated with or endorsed by Valve."
+  },
+  "map": { "empty": "No lineups here yet", "emptyHint": "Nothing matches these filters on this map." },
+  "lineup": {
+    "from": "Stand at",
+    "to": "Lands at",
+    "throw": "Throw",
+    "difficulty": "Difficulty",
+    "aim": "Where to aim",
+    "steps": "Steps",
+    "stepOf": "Step {{n}} of {{total}}",
+    "next": "Next step",
+    "previous": "Previous step",
+    "again": "Start again",
+    "save": "Save",
+    "saved": "Saved",
+    "share": "Share",
+    "author": "By {{name}}",
+    "noMedia": "No screenshots or video yet",
+    "start_position": "Position",
+    "crosshair": "Crosshair",
+    "landing": "Landing",
+    "preview": "Preview"
+  },
+  "side": { "t": "T", "ct": "CT" },
+  "site": { "a": "Site A", "b": "Site B" },
+  "difficulty": { "easy": "Easy", "medium": "Medium", "hard": "Hard" },
+  "verification": {
+    "demo": "Demo",
+    "unverified": "Unverified",
+    "verified": "Verified",
+    "outdated": "Outdated",
+    "demoNote": "Demo content. This is a placeholder and does not work in game.",
+    "unverifiedNote": "Not tested by our team yet.",
+    "verifiedNote": "Tested in game, build {{build}}.",
+    "outdatedNote": "A game update may have broken this lineup."
+  },
+  "state": {
+    "loading": "Loading",
+    "error": "Couldn't load this",
+    "errorHint": "Check your connection and try again.",
+    "retry": "Try again",
+    "notConfigured": "No server connected",
+    "notConfiguredHint": "Add the Supabase address and key to apps/mobile/.env, then restart.",
+    "notFound": "Lineup not found",
+    "notFoundHint": "It may have been removed.",
+    "back": "Back"
+  }
+}

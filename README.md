@@ -2,27 +2,45 @@
 
 An unofficial companion app for learning, saving and practising Counter-Strike 2 grenade lineups on iOS and Android. Not affiliated with or endorsed by Valve.
 
-**Status:** Phase 1, architecture. The database schema exists; the mobile and admin apps do not yet.
+**Status:** Phase 2. The five tabs, map lists and lineup details work against a database. Accounts, uploads, the interactive radar and offline downloads are not built yet. The only lineups are labelled demo placeholders.
 
 ## Contents
 
 | Path | What it is |
 | --- | --- |
+| `apps/mobile/` | Expo app. `app/` holds routes, `src/features/` the screens, `src/ui/` the design system |
+| `packages/domain/` | Data schemas and logic shared with the future admin app |
 | `supabase/migrations/` | Database schema, access rules and API functions |
 | `supabase/seed.sql` | Maps, grenade types and throw techniques. No lineups. |
+| `supabase/demo.sql` | Placeholder lineups for development only |
 | `supabase/tests/` | Access and integrity checks |
 
-## Run the database checks
+## Run the app
 
-Needs a local PostgreSQL 15 or later and a superuser account.
+Needs Node 22.13 or later, pnpm, and a Supabase project.
+
+1. In the Supabase SQL editor, run the file in `supabase/migrations/`, then `seed.sql`. For a development project, also run `demo.sql`.
+2. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in the project address and its public (anon) key.
+3. Start it:
+
+```sh
+pnpm install
+pnpm mobile
+```
+
+Press `i` for the iOS simulator, `a` for Android or `w` for a browser.
+
+## Checks
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+```
+
+Database checks need a local PostgreSQL 15 or later and a superuser account. They stub Supabase's auth, so use an empty local database:
 
 ```sh
 createdb cs2test
 psql -d cs2test -v ON_ERROR_STOP=1 -f supabase/tests/schema_test.sql
 ```
-
-The last line should read `ALL TESTS PASSED`. The test file stubs Supabase's auth, so run it only on an empty local database.
-
-## Planned stack
-
-Expo (React Native, TypeScript), Expo Router, TanStack Query, Zustand, Zod, Supabase.
