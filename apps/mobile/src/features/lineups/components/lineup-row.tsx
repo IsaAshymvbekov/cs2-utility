@@ -1,4 +1,4 @@
-import type { LineupSummary } from '@cs2/domain';
+import { mainTechnique, type LineupSummary } from '@cs2/domain';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,10 +11,11 @@ import { SideTag, VerificationTag } from './lineup-tags';
 
 export function LineupRow({ lineup, showMap = true }: { lineup: LineupSummary; showMap?: boolean }) {
   const { t, l } = useText();
+  const technique = mainTechnique(lineup);
   const facts = [
     showMap ? lineup.map.name : null,
     lineup.bombsite ? t(`site.${lineup.bombsite}`) : null,
-    lineup.main_throw[0] ? l(lineup.main_throw[0].technique.name) : null,
+    technique ? l(technique) : null,
     t(`difficulty.${lineup.difficulty}`),
   ].filter(Boolean);
 

@@ -1,4 +1,4 @@
-import { localize, lineupSummary, nextCursor, pushRecent, toSearchArgs, type LineupSummary } from '@cs2/domain';
+import { localize, lineupSummary, mainTechnique, nextCursor, pushRecent, toSearchArgs, type LineupSummary } from '@cs2/domain';
 
 import en from '@/i18n/en.json';
 import ru from '@/i18n/ru.json';
@@ -13,7 +13,10 @@ const row = (n: number): LineupSummary => ({
   published_at: `2026-01-01T00:00:00.123456+00:00`,
   map: { slug: 'm', name: 'M' },
   grenade: { slug: 'smoke', name: { en: 'Smoke' } },
-  main_throw: [{ technique: { slug: 'left-click', name: { en: 'Left click' } } }],
+  throws: [
+    { position: 2, technique: { slug: 'crouch-throw', name: { en: 'Crouch' } } },
+    { position: 1, technique: { slug: 'left-click', name: { en: 'Left click' } } },
+  ],
 });
 
 test('search arguments leave out unset and blank filters', () => {
@@ -41,6 +44,10 @@ test('missing or blank Russian text falls back to English', () => {
   expect(localize({ en: 'Smoke', ru: 'Смок' }, 'ru')).toBe('Смок');
   expect(localize({ en: 'Smoke', ru: ' ' }, 'ru')).toBe('Smoke');
   expect(localize({ en: 'Smoke' }, 'ru')).toBe('Smoke');
+});
+
+test('lists show the main throw even when an alternative comes first', () => {
+  expect(mainTechnique(row(1))?.en).toBe('Left click');
 });
 
 test('a malformed row is rejected instead of reaching the screen', () => {

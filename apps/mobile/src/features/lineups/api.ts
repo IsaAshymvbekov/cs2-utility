@@ -14,7 +14,7 @@ import { db } from '@/lib/supabase';
 
 const SUMMARY = `id, name, side, bombsite, difficulty, verification, published_at,
   map:maps(slug, name), grenade:grenades(slug, name), 
-  main_throw:lineup_throw_mechanics(technique:throw_techniques(slug, name))`;
+  throws:lineup_throw_mechanics(position, technique:throw_techniques(slug, name))`;
 
 const CALLOUT = 'id, name, alt_names, description';
 
@@ -46,7 +46,6 @@ export function useLineupSearch(filters: LineupFilters, enabled = true) {
       const { data } = await db()
         .rpc('search_lineups', toSearchArgs(filters, pageParam))
         .select(SUMMARY)
-        .eq('main_throw.position', 1)
         .abortSignal(signal)
         .throwOnError();
       return summaries.parse(data);
@@ -62,7 +61,6 @@ export function useNewLineups() {
       const { data } = await db()
         .rpc('search_lineups', toSearchArgs({}, undefined, 5))
         .select(SUMMARY)
-        .eq('main_throw.position', 1)
         .abortSignal(signal)
         .throwOnError();
       return summaries.parse(data);
@@ -77,7 +75,6 @@ export function usePopularLineups() {
       const { data } = await db()
         .from('lineups')
         .select(SUMMARY)
-        .eq('main_throw.position', 1)
         .eq('status', 'published')
         .gt('favorite_count', 0)
         .order('favorite_count', { ascending: false })
@@ -99,7 +96,6 @@ export function useRecommendedLineups(mapId: string | undefined) {
       const { data } = await db()
         .rpc('search_lineups', toSearchArgs({ mapId, verifiedOnly: true }))
         .select(SUMMARY)
-        .eq('main_throw.position', 1)
         .abortSignal(signal)
         .throwOnError();
       return summaries.parse(data);
@@ -117,7 +113,6 @@ export function useLineupsByIds(ids: string[]) {
       const { data } = await db()
         .from('lineups')
         .select(SUMMARY)
-        .eq('main_throw.position', 1)
         .eq('status', 'published')
         .in('id', ids)
         .abortSignal(signal)
@@ -163,7 +158,6 @@ export function useAlternatives(lineup: LineupDetail) {
       const { data } = await db()
         .rpc('search_lineups', toSearchArgs(filters, undefined, 4))
         .select(SUMMARY)
-        .eq('main_throw.position', 1)
         .abortSignal(signal)
         .throwOnError();
       return summaries.parse(data).filter((row) => row.id !== lineup.id).slice(0, 3);

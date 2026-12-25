@@ -34,8 +34,7 @@ export const lineupSummary = z.object({
   published_at: z.string(),
   map: z.object({ slug: z.string(), name: z.string() }),
   grenade: z.object({ slug: z.string(), name: localizedText }),
-  // Position 1 only: the main way to throw it.
-  main_throw: z.array(z.object({ technique })),
+  throws: z.array(z.object({ position: z.number().int(), technique })),
 });
 
 const callout = z.object({
@@ -100,7 +99,7 @@ export const lineupVideo = z.object({
   }),
 });
 
-export const lineupDetail = lineupSummary.omit({ main_throw: true }).extend({
+export const lineupDetail = lineupSummary.extend({
   map: z.object({ id: z.uuid(), slug: z.string(), name: z.string() }),
   grenade: z.object({ id: z.uuid(), slug: z.string(), name: localizedText }),
   description: localizedText.nullable(),
@@ -139,3 +138,8 @@ export type Screenshot = z.infer<typeof screenshot>;
 export type Annotation = z.infer<typeof annotation>;
 export type ThrowVariant = z.infer<typeof throwVariant>;
 export type LineupVideo = z.infer<typeof lineupVideo>;
+
+/** Position 1 is the main way to throw a lineup; the rest are alternatives. */
+export function mainTechnique(lineup: LineupSummary): Lookup['name'] | undefined {
+  return lineup.throws.find((t) => t.position === 1)?.technique.name;
+}

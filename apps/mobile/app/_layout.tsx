@@ -6,7 +6,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { useText } from '@/i18n';
 import { logError } from '@/lib/log';
@@ -60,12 +60,13 @@ export default function RootLayout() {
   );
 }
 
+// On web, reloading also fixes a tab left open while a new version was published.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useText();
   useEffect(() => logError(error, { stage: 'render' }), [error]);
   return (
     <View style={[page.fill, { justifyContent: 'center', padding: 24 }]}>
-      <Notice title={t('state.error')} action={{ label: t('state.retry'), onPress: () => void retry() }} />
+      <Notice title={t('state.error')} action={{ label: t('state.retry'), onPress: () => (Platform.OS === 'web' ? window.location.reload() : void retry()) }} />
     </View>
   );
 }
