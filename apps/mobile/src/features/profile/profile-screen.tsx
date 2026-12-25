@@ -45,6 +45,10 @@ export function ProfileScreen() {
         </View>
       </Section>
 
+      <Section title={t('keys.settings')}>
+        <Button kind="secondary" label={t('keys.open')} onPress={() => router.push('/settings/keys')} />
+      </Section>
+
       {recentLineupIds.length > 0 && (
         <Section title={t('profile.history')}>
           <Button kind="secondary" label={t('profile.clearHistory')} onPress={clearHistory} />

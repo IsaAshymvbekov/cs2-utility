@@ -14,7 +14,7 @@ export function LineupRow({ lineup, showMap = true }: { lineup: LineupSummary; s
   const facts = [
     showMap ? lineup.map.name : null,
     lineup.bombsite ? t(`site.${lineup.bombsite}`) : null,
-    l(lineup.technique.name),
+    lineup.main_throw[0] ? l(lineup.main_throw[0].technique.name) : null,
     t(`difficulty.${lineup.difficulty}`),
   ].filter(Boolean);
 
@@ -72,5 +72,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flex: 1, gap: 2 },
-  tags: { flexDirection: 'row', marginTop: space.xs },
+  tags: { flexDirection: 'row', gap: 6, marginTop: space.xs },
 });

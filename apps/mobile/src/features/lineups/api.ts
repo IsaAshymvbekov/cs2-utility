@@ -4,6 +4,7 @@ import {
   nextCursor,
   toSearchArgs,
   type Cursor,
+  type LineupDetail,
   type LineupFilters,
 } from '@cs2/domain';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -12,14 +13,26 @@ import { z } from 'zod';
 import { db } from '@/lib/supabase';
 
 const SUMMARY = `id, name, side, bombsite, difficulty, verification, published_at,
-  map:maps(slug, name), grenade:grenades(slug, name), technique:throw_techniques(slug, name),
-  start_area:map_areas!lineups_start_area_id_map_id_fkey(name),
-  target_area:map_areas!lineups_target_area_id_map_id_fkey(name)`;
+  map:maps(slug, name), grenade:grenades(slug, name), 
+  main_throw:lineup_throw_mechanics(technique:throw_techniques(slug, name))`;
 
-const DETAIL = `${SUMMARY}, aim_description, verified_at, verified_game_build,
+const CALLOUT = 'id, name, alt_names, description';
+
+const DETAIL = `id, name, side, bombsite, difficulty, verification, published_at, description, tip,
+  verified_at, verified_game_build,
+  map:maps(id, slug, name), grenade:grenades(id, slug, name),
   author:users!lineups_author_id_fkey(username),
-  steps:lineup_steps(id, position, instruction),
-  media:lineup_media(id, kind, role, storage_path, blurhash, sort_order)`;
+  start:map_callouts!lineups_start_callout_fkey(${CALLOUT}),
+  landing:map_callouts!lineups_landing_callout_fkey(${CALLOUT}),
+  target:map_callouts!lineups_target_callout_fkey(${CALLOUT}),
+  coverage:lineup_coverage_areas(role, callout:map_callouts(${CALLOUT})),
+  steps:lineup_steps(id, position, stage, title, instruction,
+    screenshots:lineup_screenshots(id, sort_order, storage_path, description, annotations, verification, blurhash)),
+  throws:lineup_throw_mechanics(id, position, movement, direction, requires_jump, requires_crouch, release_timing, note,
+    technique:throw_techniques(slug, name), actions:lineup_actions(id, beat, sort_order, input, action, delay_ms)),
+  videos:lineup_videos(id, title, original_url, storage_path, start_seconds, sort_order,
+    source:video_sources(platform, creator_name, permission)),
+  history:lineup_verification_history(id, status, game_build, notes, created_at)`;
 
 const summaries = z.array(lineupSummary);
 
@@ -33,6 +46,7 @@ export function useLineupSearch(filters: LineupFilters, enabled = true) {
       const { data } = await db()
         .rpc('search_lineups', toSearchArgs(filters, pageParam))
         .select(SUMMARY)
+        .eq('main_throw.position', 1)
         .abortSignal(signal)
         .throwOnError();
       return summaries.parse(data);
@@ -48,6 +62,7 @@ export function useNewLineups() {
       const { data } = await db()
         .rpc('search_lineups', toSearchArgs({}, undefined, 5))
         .select(SUMMARY)
+        .eq('main_throw.position', 1)
         .abortSignal(signal)
         .throwOnError();
       return summaries.parse(data);
@@ -62,6 +77,7 @@ export function usePopularLineups() {
       const { data } = await db()
         .from('lineups')
         .select(SUMMARY)
+        .eq('main_throw.position', 1)
         .eq('status', 'published')
         .gt('favorite_count', 0)
         .order('favorite_count', { ascending: false })
@@ -83,6 +99,7 @@ export function useRecommendedLineups(mapId: string | undefined) {
       const { data } = await db()
         .rpc('search_lineups', toSearchArgs({ mapId, verifiedOnly: true }))
         .select(SUMMARY)
+        .eq('main_throw.position', 1)
         .abortSignal(signal)
         .throwOnError();
       return summaries.parse(data);
@@ -100,6 +117,7 @@ export function useLineupsByIds(ids: string[]) {
       const { data } = await db()
         .from('lineups')
         .select(SUMMARY)
+        .eq('main_throw.position', 1)
         .eq('status', 'published')
         .in('id', ids)
         .abortSignal(signal)
@@ -122,11 +140,33 @@ export function useLineup(id: string) {
         .select(DETAIL)
         .eq('id', id)
         .order('position', { referencedTable: 'lineup_steps' })
-        .order('sort_order', { referencedTable: 'lineup_media' })
+        .order('position', { referencedTable: 'lineup_throw_mechanics' })
+        .order('sort_order', { referencedTable: 'lineup_videos' })
+        .order('created_at', { referencedTable: 'lineup_verification_history', ascending: false })
         .abortSignal(signal)
         .maybeSingle()
         .throwOnError();
-      return data ? lineupDetail.parse(data) : null;
+      if (!data) return null;
+      const lineup = lineupDetail.parse(data);
+      for (const step of lineup.steps) step.screenshots.sort((a, b) => a.sort_order - b.sort_order);
+      return lineup;
+    },
+  });
+}
+
+/** Other lineups with the same grenade and target. */
+export function useAlternatives(lineup: LineupDetail) {
+  return useQuery({
+    queryKey: ['lineups', 'alternatives', lineup.id],
+    queryFn: async ({ signal }) => {
+      const filters = { mapId: lineup.map.id, grenadeId: lineup.grenade.id, targetCalloutId: lineup.target.id, side: lineup.side };
+      const { data } = await db()
+        .rpc('search_lineups', toSearchArgs(filters, undefined, 4))
+        .select(SUMMARY)
+        .eq('main_throw.position', 1)
+        .abortSignal(signal)
+        .throwOnError();
+      return summaries.parse(data).filter((row) => row.id !== lineup.id).slice(0, 3);
     },
   });
 }

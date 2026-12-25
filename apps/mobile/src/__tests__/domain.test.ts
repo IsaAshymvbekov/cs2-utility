@@ -13,9 +13,7 @@ const row = (n: number): LineupSummary => ({
   published_at: `2026-01-01T00:00:00.123456+00:00`,
   map: { slug: 'm', name: 'M' },
   grenade: { slug: 'smoke', name: { en: 'Smoke' } },
-  technique: { slug: 'left-click', name: { en: 'Left click' } },
-  start_area: { name: { en: 'A' } },
-  target_area: { name: { en: 'B' } },
+  main_throw: [{ technique: { slug: 'left-click', name: { en: 'Left click' } } }],
 });
 
 test('search arguments leave out unset and blank filters', () => {

@@ -1,7 +1,6 @@
 import { GolosText_400Regular } from '@expo-google-fonts/golos-text/400Regular';
 import { GolosText_600SemiBold } from '@expo-google-fonts/golos-text/600SemiBold';
-import { SofiaSansCondensed_700Bold } from '@expo-google-fonts/sofia-sans-condensed/700Bold';
-import { SofiaSansCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-condensed/800ExtraBold';
+import { GolosText_700Bold } from '@expo-google-fonts/golos-text/700Bold';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { DarkTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
@@ -32,8 +31,7 @@ export default function RootLayout() {
   const [loaded, fontError] = useFonts({
     GolosText_400Regular,
     GolosText_600SemiBold,
-    SofiaSansCondensed_700Bold,
-    SofiaSansCondensed_800ExtraBold,
+    GolosText_700Bold,
   });
   useEffect(() => {
     if (fontError) logError(fontError, { stage: 'fonts' });
@@ -51,7 +49,7 @@ export default function RootLayout() {
             headerBackTitle: t('state.back'),
             headerShadowVisible: false,
             headerTintColor: color.text,
-            headerTitleStyle: { fontFamily: font.heading },
+            headerTitleStyle: { fontFamily: font.strong },
             contentStyle: { backgroundColor: color.bg },
           }}
         >

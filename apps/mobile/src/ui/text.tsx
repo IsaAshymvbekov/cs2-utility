@@ -3,10 +3,11 @@ import { Text, type TextProps, type TextStyle } from 'react-native';
 import { color, font } from './tokens';
 
 const variants = {
-  display: { fontFamily: font.display, fontSize: 40, lineHeight: 42 },
-  title: { fontFamily: font.display, fontSize: 30, lineHeight: 34 },
-  heading: { fontFamily: font.heading, fontSize: 21, lineHeight: 26 },
-  step: { fontFamily: font.body, fontSize: 19, lineHeight: 28 },
+  display: { fontFamily: font.bold, fontSize: 32, lineHeight: 38 },
+  title: { fontFamily: font.bold, fontSize: 24, lineHeight: 30 },
+  heading: { fontFamily: font.bold, fontSize: 18, lineHeight: 24 },
+  practice: { fontFamily: font.body, fontSize: 21, lineHeight: 30 },
+  step: { fontFamily: font.body, fontSize: 17, lineHeight: 25 },
   body: { fontFamily: font.body, fontSize: 15, lineHeight: 22 },
   strong: { fontFamily: font.strong, fontSize: 15, lineHeight: 21 },
   small: { fontFamily: font.body, fontSize: 13, lineHeight: 18 },
@@ -15,7 +16,7 @@ const variants = {
 
 type Props = TextProps & {
   variant?: keyof typeof variants;
-  tone?: 'text' | 'muted' | 'accent' | 'onAccent' | 't' | 'ct' | 'warning';
+  tone?: 'text' | 'muted' | 'accent' | 'onAccent' | 't' | 'ct' | 'warning' | 'verified' | 'danger';
 };
 
 export function Txt({ variant = 'body', tone = 'text', style, ...rest }: Props) {

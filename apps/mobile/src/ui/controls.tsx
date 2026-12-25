@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -34,6 +35,22 @@ export function Button({ label, onPress, kind = 'primary', icon, selected, disab
       <Txt variant="strong" tone={kind === 'primary' ? 'onAccent' : 'text'}>
         {label}
       </Txt>
+    </Pressable>
+  );
+}
+
+type IconButtonProps = { icon: keyof typeof Ionicons.glyphMap; label: string; selected?: boolean; onPress: () => void };
+
+export function IconButton({ icon, label, selected, onPress }: IconButtonProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Ionicons name={icon} size={24} color={selected ? color.accent : color.text} />
     </Pressable>
   );
 }
@@ -86,6 +103,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.s,
   },
+  iconButton: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: color.accent },
   secondary: { backgroundColor: color.raised },
   grow: { flex: 1 },

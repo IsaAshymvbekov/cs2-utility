@@ -2,7 +2,7 @@
 
 An unofficial companion app for learning, saving and practising Counter-Strike 2 grenade lineups on iOS and Android. Not affiliated with or endorsed by Valve.
 
-**Status:** Phase 2. The five tabs, map lists and lineup details work against a database. Accounts, uploads, the interactive radar and offline downloads are not built yet. The only lineups are labelled demo placeholders.
+**Status:** Phase 2. The five tabs, map lists, lineup details, key sequences and practice mode work against a database. Accounts, uploads, the interactive radar and offline downloads are not built yet. The only lineups are labelled demo placeholders.
 
 ## Contents
 
@@ -13,13 +13,14 @@ An unofficial companion app for learning, saving and practising Counter-Strike 2
 | `supabase/migrations/` | Database schema, access rules and API functions |
 | `supabase/seed.sql` | Maps, grenade types and throw techniques. No lineups. |
 | `supabase/demo.sql` | Placeholder lineups for development only |
+| `supabase/updates/` | One-file updates for a development database that already has data |
 | `supabase/tests/` | Access and integrity checks |
 
 ## Run the app
 
 Needs Node 22.13 or later, pnpm, and a Supabase project.
 
-1. In the Supabase SQL editor, run the file in `supabase/migrations/`, then `seed.sql`. For a development project, also run `demo.sql`.
+1. In the Supabase SQL editor, run the files in `supabase/migrations/` in order, then `seed.sql`. For a development project, also run `demo.sql`.
 2. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in the project address and its publishable key (`sb_publishable_...`).
 3. Start it:
 

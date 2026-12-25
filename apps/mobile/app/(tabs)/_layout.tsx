@@ -9,7 +9,7 @@ const tabs = [
   { name: 'index', key: 'home', icon: 'home' },
   { name: 'maps', key: 'maps', icon: 'map' },
   { name: 'search', key: 'search', icon: 'search' },
-  { name: 'favorites', key: 'favorites', icon: 'bookmark' },
+  { name: 'favorites', key: 'favorites', icon: 'star' },
   { name: 'profile', key: 'profile', icon: 'person' },
 ] as const;
 

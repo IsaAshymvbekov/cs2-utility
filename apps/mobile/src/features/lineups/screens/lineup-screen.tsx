@@ -1,47 +1,34 @@
 import type { LineupDetail } from '@cs2/domain';
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { ScrollView, Share, StyleSheet, View } from 'react-native';
+import { router, Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Loaded } from '@/features/state';
 import { useText } from '@/i18n';
 import { useDevice } from '@/lib/device-store';
 import { logError } from '@/lib/log';
-import { Button } from '@/ui/controls';
-import { Notice, page, Section } from '@/ui/layout';
+import { Button, Chip, IconButton } from '@/ui/controls';
+import { page, Section } from '@/ui/layout';
+import { TabStrip } from '@/ui/tabs';
 import { Txt } from '@/ui/text';
 import { color, maxContentWidth, radius, space } from '@/ui/tokens';
 
-import { useLineup } from '../api';
-import { SideTag, VerificationTag } from '../components/lineup-tags';
-import { StepPlayer } from '../components/step-player';
-import { lineupMediaUrl } from '../media';
+import { useAlternatives } from '../api';
+import { CalloutsPanel, InfoPanel } from '../components/detail-panels';
+import { LineupList } from '../components/lineup-row';
+import { LineupFacts, VerificationTag } from '../components/lineup-tags';
+import { PhotoViewer } from '../components/photo-viewer';
+import { StageImage } from '../components/stage-image';
+import { StagePager, usePhotos, useStageTitle } from '../components/stage-pager';
+import { ThrowSequence } from '../components/throw-sequence';
+import { VideoList } from '../components/video-list';
+import { WithLineup } from './with-lineup';
+
+type Tab = 'steps' | 'video' | 'callouts' | 'info';
 
 export function LineupScreen({ id }: { id: string }) {
-  const { t } = useText();
-  const query = useLineup(id);
-  return (
-    <View style={page.fill}>
-      <Loaded query={query}>
-        {(lineup) =>
-          lineup ? (
-            <Detail lineup={lineup} />
-          ) : (
-            <View style={page.content}>
-              <Notice
-                title={t('state.notFound')}
-                hint={t('state.notFoundHint')}
-                action={{ label: t('home.allMaps'), onPress: () => router.navigate('/maps') }}
-              />
-            </View>
-          )
-        }
-      </Loaded>
-    </View>
-  );
+  return <WithLineup id={id}>{(lineup) => <Detail lineup={lineup} />}</WithLineup>;
 }
 
 function Detail({ lineup }: { lineup: LineupDetail }) {
@@ -52,11 +39,21 @@ function Detail({ lineup }: { lineup: LineupDetail }) {
   const viewed = useDevice((s) => s.viewedLineup);
   useEffect(() => viewed(lineup.id), [lineup.id, viewed]);
 
-  const note = t(`verification.${lineup.verification}Note`, { build: lineup.verified_game_build });
-  const images = lineup.media.filter((m) => m.kind === 'image' && m.role !== 'step');
+  const stageTitle = useStageTitle();
+  const photos = usePhotos(lineup.steps);
+  const alternatives = useAlternatives(lineup);
+  const [stage, setStage] = useState(0);
+  const [tab, setTab] = useState<Tab>('steps');
+  const [photo, setPhoto] = useState<number | null>(null);
+  const [variantIndex, setVariantIndex] = useState(0);
+  const variant = lineup.throws[variantIndex] ?? lineup.throws[0];
+  const covered = lineup.coverage.filter((c) => c.role === 'primary').map((c) => l(c.callout.name));
+  const note = t(`verification.${lineup.verification}Note`, { build: lineup.verified_game_build ?? '' });
+
+  const openPhoto = (shotId: string) => setPhoto(photos.findIndex((p) => p.shot.id === shotId));
 
   async function share() {
-    const steps = lineup.steps.map((s) => `${s.position}. ${l(s.instruction)}`).join('\n');
+    const steps = lineup.steps.map((s, i) => `${i + 1}. ${l(s.instruction)}`).join('\n');
     try {
       await Share.share({ message: `${lineup.map.name}: ${l(lineup.name)}\n${note}\n\n${steps}` });
     } catch (error) {
@@ -66,58 +63,105 @@ function Detail({ lineup }: { lineup: LineupDetail }) {
 
   return (
     <>
-      <ScrollView style={page.fill} contentContainerStyle={page.content}>
+      <Stack.Screen
+        options={{
+          title: lineup.map.name,
+          headerRight: () => (
+            <View style={styles.headerTools}>
+              <IconButton
+                icon={saved ? 'star' : 'star-outline'}
+                label={saved ? t('lineup.saved') : t('lineup.save')}
+                selected={saved}
+                onPress={() => toggleFavorite(lineup.id)}
+              />
+              <IconButton icon="share-outline" label={t('lineup.share')} onPress={() => void share()} />
+            </View>
+          ),
+        }}
+      />
+      <ScrollView style={page.fill} contentContainerStyle={[page.content, styles.content]}>
         <View style={styles.head}>
-          <Txt tone="muted">{`${lineup.map.name}, ${l(lineup.grenade.name)}`}</Txt>
-          <Txt variant="title">{l(lineup.name)}</Txt>
-          <View style={styles.tags}>
-            <SideTag side={lineup.side} />
-            <VerificationTag value={lineup.verification} />
-          </View>
+          <Txt variant="title" style={styles.title}>{l(lineup.name)}</Txt>
+          <VerificationTag value={lineup.verification} />
+        </View>
+        <LineupFacts lineup={lineup} />
+
+        <StagePager steps={lineup.steps} index={stage} onIndex={setStage} onOpen={openPhoto} />
+
+        <View style={styles.summary}>
+          {variant && <Summary icon="walk" label={t('lineup.throw')} value={l(variant.technique.name)} />}
+          <Summary icon="location" label={t('lineup.lands')} value={l(lineup.landing.name)} />
+          <Summary icon="grid" label={t('lineup.covers')} value={covered.join(', ')} />
         </View>
 
-        <View style={[styles.note, lineup.verification === 'demo' && styles.demoNote]}>
-          <Txt variant="small" tone={lineup.verification === 'outdated' ? 'warning' : 'muted'}>
+        {lineup.verification !== 'verified' && (
+          <Txt variant="small" tone={lineup.verification === 'demo' || lineup.verification === 'pending' ? 'muted' : 'warning'}>
             {note}
           </Txt>
-        </View>
+        )}
+        {lineup.description && <Txt tone="muted">{l(lineup.description)}</Txt>}
 
-        {images.length > 0 ? (
-          images.map((m) => (
-            <View key={m.id} style={styles.figure}>
-              <Image
-                source={lineupMediaUrl(m.storage_path)}
-                placeholder={m.blurhash ? { blurhash: m.blurhash } : undefined}
-                style={styles.image}
-                contentFit="cover"
-                accessibilityLabel={m.role === 'step' ? undefined : t(`lineup.${m.role}`)}
-              />
-              {m.role !== 'step' && <Txt variant="small" tone="muted">{t(`lineup.${m.role}`)}</Txt>}
-            </View>
-          ))
-        ) : (
-          <View style={styles.noMedia}>
-            <Txt variant="small" tone="muted">{t('lineup.noMedia')}</Txt>
+        {variant && (
+          <View style={styles.card}>
+            <Txt variant="heading">{t('lineup.keys')}</Txt>
+            {lineup.throws.length > 1 && (
+              <View style={styles.variants}>
+                {lineup.throws.map((v, i) => (
+                  <Chip
+                    key={v.id}
+                    label={i === 0 ? l(v.technique.name) : t('lineup.alternative', { name: l(v.technique.name) })}
+                    selected={i === variantIndex}
+                    onPress={() => setVariantIndex(i)}
+                  />
+                ))}
+              </View>
+            )}
+            <ThrowSequence key={variant.id} variant={variant} />
+            {variant.note && <Txt variant="small" tone="muted">{l(variant.note)}</Txt>}
           </View>
         )}
 
-        <View style={styles.facts}>
-          <Fact label={t('lineup.from')} value={l(lineup.start_area.name)} />
-          <Fact label={t('lineup.to')} value={l(lineup.target_area.name)} />
-          <Fact label={t('lineup.throw')} value={l(lineup.technique.name)} />
-          <Fact label={t('lineup.difficulty')} value={t(`difficulty.${lineup.difficulty}`)} />
-        </View>
+        <TabStrip
+          value={tab}
+          onChange={setTab}
+          items={(['steps', 'video', 'callouts', 'info'] as const).map((value) => ({ value, label: t(`lineupTabs.${value}`) }))}
+        />
 
-        <Section title={t('lineup.aim')}>
-          <Txt>{l(lineup.aim_description)}</Txt>
-        </Section>
+        {tab === 'steps' && (
+          <View style={styles.block}>
+            <View style={styles.thumbs}>
+              {lineup.steps.map((step, i) => (
+                <Pressable
+                  key={step.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${i + 1}. ${stageTitle(step)}`}
+                  accessibilityState={{ selected: i === stage }}
+                  onPress={() => setStage(i)}
+                  style={[styles.thumb, i === stage && styles.thumbOn]}
+                >
+                  {step.screenshots[0] ? <StageImage shot={step.screenshots[0]} /> : <View style={styles.thumbEmpty} />}
+                  <View style={styles.thumbText}>
+                    <Txt variant="tag" tone={i === stage ? 'text' : 'muted'}>{`${i + 1}. ${stageTitle(step)}`}</Txt>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+            {lineup.steps[stage] && <Txt variant="step">{l(lineup.steps[stage].instruction)}</Txt>}
+            <Button
+              kind="secondary"
+              label={t('lineup.allSteps')}
+              onPress={() => router.push({ pathname: '/lineup/[id]/steps', params: { id: lineup.id } })}
+            />
+          </View>
+        )}
+        {tab === 'video' && <VideoList videos={lineup.videos} />}
+        {tab === 'callouts' && <CalloutsPanel lineup={lineup} />}
+        {tab === 'info' && variant && <InfoPanel lineup={lineup} variant={variant} />}
 
-        <Section title={t('lineup.steps')}>
-          <StepPlayer steps={lineup.steps} />
-        </Section>
-
-        {lineup.author && (
-          <Txt variant="small" tone="muted">{t('lineup.author', { name: lineup.author.username })}</Txt>
+        {alternatives.data && alternatives.data.length > 0 && (
+          <Section title={t('lineup.otherWays')}>
+            <LineupList lineups={alternatives.data} />
+          </Section>
         )}
       </ScrollView>
 
@@ -125,28 +169,29 @@ function Detail({ lineup }: { lineup: LineupDetail }) {
         <View style={styles.footerInner}>
           <Button
             grow
-            label={saved ? t('lineup.saved') : t('lineup.save')}
-            kind={saved ? 'secondary' : 'primary'}
-            selected={saved}
-            icon={<Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={saved ? color.text : color.onAccent} />}
-            onPress={() => toggleFavorite(lineup.id)}
+            label={t('lineup.practice')}
+            icon={<Ionicons name="play" size={18} color={color.onAccent} />}
+            onPress={() => router.push({ pathname: '/lineup/[id]/practice', params: { id: lineup.id, throw: String(variantIndex) } })}
           />
           <Button
             grow
             kind="secondary"
-            label={t('lineup.share')}
-            icon={<Ionicons name="share-outline" size={18} color={color.text} />}
-            onPress={() => void share()}
+            selected={saved}
+            label={saved ? t('lineup.saved') : t('lineup.save')}
+            icon={<Ionicons name={saved ? 'star' : 'star-outline'} size={18} color={saved ? color.accent : color.text} />}
+            onPress={() => toggleFavorite(lineup.id)}
           />
         </View>
       </View>
+      <PhotoViewer photos={photos} index={photo} onIndex={setPhoto} onClose={() => setPhoto(null)} />
     </>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Summary({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string }) {
   return (
-    <View style={styles.fact}>
+    <View style={styles.summaryItem}>
+      <Ionicons name={icon} size={18} color={color.muted} />
       <Txt variant="small" tone="muted">{label}</Txt>
       <Txt variant="strong">{value}</Txt>
     </View>
@@ -154,23 +199,28 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space.xs },
-  tags: { flexDirection: 'row', marginTop: space.xs },
-  note: { borderLeftWidth: 3, borderLeftColor: color.line, paddingLeft: space.m, marginTop: -space.s },
-  demoNote: { borderLeftColor: color.muted },
-  figure: { gap: space.s },
-  image: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.card, backgroundColor: color.card },
-  noMedia: {
-    height: 96,
+  content: { gap: space.l, paddingTop: space.s },
+  headerTools: { flexDirection: 'row' },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s },
+  title: { flexShrink: 1 },
+  summary: { flexDirection: 'row', gap: space.s },
+  summaryItem: { flex: 1, gap: 2, paddingVertical: space.m, paddingHorizontal: 10, borderRadius: radius.card, backgroundColor: color.card },
+  card: { gap: space.m, padding: space.l, borderRadius: radius.card, backgroundColor: color.card },
+  variants: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  block: { gap: space.m },
+  thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  thumb: {
+    flexGrow: 1,
+    flexBasis: '45%',
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: color.line,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+    overflow: 'hidden',
+    backgroundColor: color.card,
   },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.l },
-  fact: { width: '50%', paddingRight: space.m, gap: 2 },
+  thumbOn: { borderColor: color.accent },
+  thumbEmpty: { height: 0 },
+  thumbText: { padding: space.s, minHeight: 44, justifyContent: 'center' },
   footer: { borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.bg, paddingTop: space.m, paddingHorizontal: space.l },
   footerInner: { flexDirection: 'row', gap: space.s, width: '100%', maxWidth: maxContentWidth - space.l * 2, alignSelf: 'center' },
 });

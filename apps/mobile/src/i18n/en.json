@@ -1,5 +1,11 @@
 {
-  "tabs": { "home": "Home", "maps": "Maps", "search": "Search", "favorites": "Favorites", "profile": "Profile" },
+  "tabs": {
+    "home": "Home",
+    "maps": "Maps",
+    "search": "Search",
+    "favorites": "Favorites",
+    "profile": "Profile"
+  },
   "home": {
     "continue": "Continue",
     "pickMap": "Pick a map",
@@ -43,14 +49,21 @@
     "clearHistory": "Clear viewing history",
     "about": "Unofficial fan project. Not affiliated with or endorsed by Valve."
   },
-  "map": { "empty": "No lineups here yet", "emptyHint": "Nothing matches these filters on this map." },
+  "map": {
+    "empty": "No lineups here yet",
+    "emptyHint": "Nothing matches these filters on this map."
+  },
   "lineup": {
-    "from": "Stand at",
-    "to": "Lands at",
     "throw": "Throw",
-    "difficulty": "Difficulty",
-    "aim": "Where to aim",
-    "steps": "Steps",
+    "lands": "Lands at",
+    "covers": "Covers",
+    "keys": "Key sequence",
+    "alternative": "Alternative: {{name}}",
+    "allSteps": "Show all steps on one page",
+    "otherWays": "Other ways to cover the same spot",
+    "practice": "Practice",
+    "endPractice": "End practice",
+    "tip": "Tip",
     "stepOf": "Step {{n}} of {{total}}",
     "next": "Next step",
     "previous": "Previous step",
@@ -58,25 +71,34 @@
     "save": "Save",
     "saved": "Saved",
     "share": "Share",
-    "author": "By {{name}}",
-    "noMedia": "No screenshots or video yet",
-    "start_position": "Position",
-    "crosshair": "Crosshair",
-    "landing": "Landing",
-    "preview": "Preview"
+    "noPhoto": "No screenshot yet"
   },
-  "side": { "t": "T", "ct": "CT" },
-  "site": { "a": "Site A", "b": "Site B" },
-  "difficulty": { "easy": "Easy", "medium": "Medium", "hard": "Hard" },
+  "side": {
+    "t": "T",
+    "ct": "CT"
+  },
+  "site": {
+    "a": "Site A",
+    "b": "Site B"
+  },
+  "difficulty": {
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard"
+  },
   "verification": {
     "demo": "Demo",
-    "unverified": "Unverified",
+    "pending": "Not verified",
     "verified": "Verified",
+    "needs_retesting": "Needs retesting",
     "outdated": "Outdated",
+    "rejected": "Rejected",
     "demoNote": "Demo content. This is a placeholder and does not work in game.",
-    "unverifiedNote": "Not tested by our team yet.",
-    "verifiedNote": "Tested in game, build {{build}}.",
-    "outdatedNote": "A game update may have broken this lineup."
+    "pendingNote": "Not tested by our team yet.",
+    "verifiedNote": "Tested in game, version {{build}}.",
+    "needs_retestingNote": "The game was updated after the last test on version {{build}}.",
+    "outdatedNote": "This lineup no longer works after a game update.",
+    "rejectedNote": "This lineup did not pass verification."
   },
   "state": {
     "loading": "Loading",
@@ -88,5 +110,110 @@
     "notFound": "Lineup not found",
     "notFoundHint": "It may have been removed.",
     "back": "Back"
+  },
+  "lineupTabs": {
+    "steps": "Steps",
+    "video": "Video",
+    "callouts": "Callouts",
+    "info": "Info"
+  },
+  "stage": {
+    "start_position": "Starting position",
+    "crosshair": "Crosshair",
+    "throw": "Movement and throw",
+    "result": "Result",
+    "extra": "Extra step"
+  },
+  "sideLong": {
+    "t": "T side",
+    "ct": "CT side"
+  },
+  "photo": {
+    "open": "Open full screen",
+    "close": "Close",
+    "previous": "Previous picture",
+    "next": "Next picture",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "more": "+{{count}} more"
+  },
+  "video": {
+    "none": "No video yet",
+    "noneHint": "The steps and pictures cover the whole throw.",
+    "play": "Play",
+    "original": "Open original",
+    "platform": {
+      "youtube": "YouTube",
+      "twitch": "Twitch",
+      "other": "website",
+      "upload": "uploaded here"
+    }
+  },
+  "callouts": {
+    "start": "Starting position",
+    "landing": "Lands at",
+    "target": "Meant for",
+    "primary": "Covers",
+    "secondary": "Also covers",
+    "blocks": "Blocks this enemy position or rotation",
+    "also": "Also called: {{names}}"
+  },
+  "info": {
+    "movement": "Movement",
+    "jump": "Jump",
+    "crouch": "Crouch",
+    "yes": "Yes",
+    "no": "No",
+    "build": "Tested on version",
+    "verifiedAt": "Last tested",
+    "author": "Author",
+    "history": "Verification history"
+  },
+  "movement": {
+    "none": "Standing still",
+    "walk": "Walking",
+    "run": "Running"
+  },
+  "direction": {
+    "forward": "forward",
+    "back": "back",
+    "left": "left",
+    "right": "right",
+    "forward_left": "forward and left",
+    "forward_right": "forward and right",
+    "back_left": "back and left",
+    "back_right": "back and right"
+  },
+  "keys": {
+    "press": "Press",
+    "hold": "Hold",
+    "release": "Release",
+    "primary_attack": "left mouse button",
+    "secondary_attack": "right mouse button",
+    "say": {
+      "press": "Press {{key}}",
+      "hold": "Hold {{key}}",
+      "release": "Release {{key}}"
+    },
+    "and": "and at the same time:",
+    "hint": "Tap a key, or play the whole sequence",
+    "play": "Show the sequence",
+    "stop": "Stop",
+    "timing": "Release timing",
+    "orderOnly": "The animation shows the order, not the exact timing.",
+    "settings": "Keyboard layout",
+    "open": "Change keys",
+    "settingsHint": "Instructions will show the keys you use in game. Type a key name and confirm.",
+    "reset": "Reset to defaults",
+    "conflict": "Same key as: {{name}}",
+    "input": {
+      "forward": "Forward",
+      "back": "Back",
+      "left": "Left",
+      "right": "Right",
+      "jump": "Jump",
+      "crouch": "Crouch",
+      "walk": "Walk"
+    }
   }
 }
