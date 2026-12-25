@@ -9,6 +9,7 @@ export type LineupFilters = {
   side?: Side;
   bombsite?: Bombsite;
   difficulty?: Difficulty;
+  targetCalloutId?: string;
   verifiedOnly?: boolean;
 };
 
@@ -24,6 +25,7 @@ export function toSearchArgs(filters: LineupFilters, cursor?: Cursor, limit = PA
     ...(filters.side ? { p_side: filters.side } : {}),
     ...(filters.bombsite ? { p_bombsite: filters.bombsite } : {}),
     ...(filters.difficulty ? { p_difficulty: filters.difficulty } : {}),
+    ...(filters.targetCalloutId ? { p_target_callout: filters.targetCalloutId } : {}),
     ...(filters.verifiedOnly ? { p_verified_only: true } : {}),
     ...(cursor ? { p_before: cursor.publishedAt, p_before_id: cursor.id } : {}),
     p_limit: limit,
