@@ -2,7 +2,7 @@
 
 An unofficial companion app for learning, saving and practising Counter-Strike 2 grenade lineups on iOS and Android. Not affiliated with or endorsed by Valve.
 
-**Status:** Phase 2. The five tabs, map lists, lineup details, key sequences and practice mode work against a database. Accounts, uploads, the interactive radar and offline downloads are not built yet. The only lineups are labelled demo placeholders.
+**Status:** Phase 2. The five tabs, map lists, lineup details, key sequences and practice mode work against a database. Staff can sign in and create, publish and verify lineups in the built-in editor. Public accounts, community submissions, the interactive radar and offline downloads are not built yet.
 
 ## Contents
 
@@ -13,6 +13,7 @@ An unofficial companion app for learning, saving and practising Counter-Strike 2
 | `supabase/migrations/` | Database schema, access rules and API functions |
 | `supabase/seed.sql` | Maps, grenade types and throw techniques. No lineups. |
 | `supabase/demo.sql` | Placeholder lineups for development only |
+| `supabase/content/` | Real content to fill in, such as the Mirage drafts |
 | `supabase/updates/` | One-file updates for a development database that already has data |
 | `supabase/tests/` | Access and integrity checks |
 
@@ -34,6 +35,15 @@ Press `i` for the iOS simulator, `a` for Android or `w` for a browser.
 A web preview of `main` is published at https://isaashymvbekov.github.io/cs2-utility/ after every push.
 
 In GitHub Codespaces, dependencies install by themselves. Create `apps/mobile/.env`, then run `npx pnpm@10 preview` to build the app and open it in a browser tab.
+
+## Make someone an administrator
+
+Add the person under Authentication > Users in Supabase, then run this with their address:
+
+```sql
+update user_access set role = 'admin'
+where user_id = (select id from auth.users where email = 'name@example.com');
+```
 
 ## Checks
 

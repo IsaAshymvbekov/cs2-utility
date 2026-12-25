@@ -13,6 +13,14 @@ create function auth.uid() returns uuid language sql stable as
 grant usage on schema auth to anon, authenticated, service_role;
 \ir ../migrations/20261225120000_initial_schema.sql
 \ir ../migrations/20261225200000_lineup_details.sql
+-- Stand-in for Supabase Storage.
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets, name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
+\ir ../migrations/20261225220000_editor.sql
 \ir ../seed.sql
 
 create schema t; grant usage on schema t to public;
@@ -145,6 +153,44 @@ select t.ok((select count(*)=0 from favorites) and (select count(*)=0 from repor
 insert into user_blocks (blocker_id, blocked_id) values (:ann, :bob);
 select t.ok((select count(*)=0 from comments), 'blocked users'' comments disappear');
 select t.affects($$update lineups set difficulty='easy'$$, 0, 'author cannot edit after publication');
+-- ----- editor -----
+reset role;
+create function t.payload(p_id uuid, p_steps int, p_name text default 'Editor smoke') returns jsonb language sql as $$
+  select jsonb_build_object('id', p_id, 'map_id', m.id, 'grenade_id', g.id, 'side', 't', 'bombsite', null, 'difficulty', 'easy',
+    'name', jsonb_build_object('ru', p_name), 'description', null, 'tip', null,
+    'start_callout_id', '00000000-0000-0000-0001-000000000001', 'landing_callout_id', '00000000-0000-0000-0001-000000000002',
+    'target_callout_id', '00000000-0000-0000-0001-000000000002',
+    'coverage', '[{"callout_id":"00000000-0000-0000-0001-000000000002","role":"primary"}]'::jsonb,
+    'steps', (select jsonb_agg(jsonb_build_object('stage', (array['start_position','crosshair','throw','result'])[n], 'instruction', '{"ru":"Шаг"}'::jsonb,
+      'screenshots', '[{"storage_path":"a.webp","description":{"ru":"Фото"},"annotations":[]}]'::jsonb)) from generate_series(1, p_steps) n),
+    'throws', jsonb_build_array(jsonb_build_object('technique_id', tt.id, 'movement', 'none', 'direction', null, 'release_timing', null,
+      'actions', '[{"beat":1,"input":"primary_attack","action":"hold"},{"beat":2,"input":"jump","action":"press"},{"beat":2,"input":"primary_attack","action":"release"}]'::jsonb)),
+    'videos', '[{"platform":"youtube","creator_name":"C","permission":"embed","title":"T","url":"https://youtu.be/abcdefghijk","start_seconds":5}]'::jsonb)
+  from public.maps m, public.grenades g, public.throw_techniques tt where m.slug = 'mirage' and g.slug = 'smoke' and tt.slug = 'jump-throw' $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', :mod, false);
+select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 3));
+select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 3, 'Renamed'));
+select t.ok((select count(*) = 3 from lineup_steps where lineup_id = '00000000-0000-0000-0002-000000000009')
+  and (select count(*) = 3 from lineup_actions where lineup_id = '00000000-0000-0000-0002-000000000009')
+  and (select requires_jump from lineup_throw_mechanics where lineup_id = '00000000-0000-0000-0002-000000000009')
+  and (select name ->> 'ru' = 'Renamed' and status = 'draft' and verification = 'pending' from lineups where id = '00000000-0000-0000-0002-000000000009'), 'editor saves and overwrites a draft in one language');
+select t.fails($$update lineups set status = 'published' where id = '00000000-0000-0000-0002-000000000009'$$, '23514', 'an unfinished draft cannot be published');
+select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 4));
+select t.affects($$update lineups set status = 'published' where id = '00000000-0000-0000-0002-000000000009'$$, 1, 'a finished draft can be published without radar markers');
+select t.fails($$select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 2))$$, '23514', 'editing cannot leave a public lineup incomplete');
+select t.ok((select count(*) = 4 from lineup_steps where lineup_id = '00000000-0000-0000-0002-000000000009'), 'a failed save changes nothing');
+select set_verification('00000000-0000-0000-0002-000000000009', 'verified', 'b1');
+select t.ok((select bool_and(verification = 'verified') from lineup_screenshots where lineup_id = '00000000-0000-0000-0002-000000000009'), 'verifying covers the pictures');
+insert into storage.objects (bucket_id, name) values ('lineup-media', 'x.webp');
+select set_config('request.jwt.claim.sub', :ann, false);
+select t.fails($$select save_lineup(t.payload('00000000-0000-0000-0002-000000000009', 4))$$, '42501', 'a user cannot overwrite someone else''s lineup');
+select t.fails($$insert into storage.objects (bucket_id, name) values ('lineup-media', 'y.webp')$$, '42501', 'only staff can upload pictures');
+select save_lineup(t.payload('00000000-0000-0000-0002-000000000008', 1));
+select t.ok((select verification = 'pending' and author_id = auth.uid() from lineups where id = '00000000-0000-0000-0002-000000000008'), 'a user can save their own draft');
+reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;
+select t.fails($$select save_lineup('{}')$$, '42501', 'guests cannot save');
+reset role; delete from lineups where id in ('00000000-0000-0000-0002-000000000009', '00000000-0000-0000-0002-000000000008'); set role authenticated;
 -- ----- admin, bans, renames, account deletion -----
 select set_config('request.jwt.claim.sub', :adm, false);
 select t.affects($$update map_callouts set name='{"en":"Renamed spot"}' where slug='test-start'$$, 1, 'admin can edit callouts');
@@ -159,4 +205,8 @@ delete from auth.users where id in (:ann, :bob, :mod);
 select t.ok((select author_id is null and verified_by is null and verification='verified' and favorite_count=0 and rating_count=0 from lineups), 'account deletion keeps the lineup and removes personal data');
 select t.ok((select count(*)=0 from comments), 'account deletion removes comments');
 select t.ok((select bool_and(relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'), 'row level security is on for every table');
+select set_config('request.jwt.claim.sub', '', false);
+\ir ../content/mirage-drafts.sql
+\ir ../content/mirage-drafts.sql
+select t.ok((select count(*) = 10 and bool_and(status = 'draft') from lineups where id::text like '00000000-0000-4000-b000%'), 'Mirage drafts load twice and stay private');
 \echo ALL TESTS PASSED
