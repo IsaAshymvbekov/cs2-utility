@@ -218,4 +218,8 @@ select t.ok((select count(*) = 10 and bool_and(status = 'draft') from lineups wh
 \ir ../content/mirage-map.sql
 \ir ../content/mirage-map.sql
 select t.ok((select count(*) = 19 from map_coordinates), 'the Mirage plan loads twice without duplicates');
+\ir ../content/mirage-top-mid.sql
+\ir ../content/mirage-top-mid.sql
+select t.ok((select count(*) = 4 from lineup_steps where lineup_id = '00000000-0000-4000-b000-000000000003')
+  and (select status = 'draft' and verification = 'pending' from lineups where id = '00000000-0000-4000-b000-000000000003'), 'the Top Mid lineup fills its draft once and stays private');
 \echo ALL TESTS PASSED
